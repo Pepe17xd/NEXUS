@@ -1,0 +1,11 @@
+langgraph
+langchain-core
+pydantic
+pydantic-settings
+PyYAML
+python-dotenv
+rich
+typer
+httpx
+packaging
+Pillow>=13.0

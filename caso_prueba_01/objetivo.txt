@@ -1,0 +1,5 @@
+Quiero predecir la nota final de los estudiantes
+utilizando la información disponible en el CSV.
+
+Desarrolla un modelo confiable y explica por qué
+seleccionaste esa solución.

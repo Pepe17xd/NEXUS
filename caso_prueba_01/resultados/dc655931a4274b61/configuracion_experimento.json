@@ -1,0 +1,82 @@
+{
+  "id_experimento": "dc655931a4274b61",
+  "objetivo_usuario": "Quiero predecir la nota final de los estudiantes\nutilizando la información disponible en el CSV.\n\nDesarrolla un modelo confiable y explica por qué\nseleccionaste esa solución.",
+  "decision_objetivo": {
+    "columna_objetivo": "nota_final",
+    "tipo_problema": "regresion",
+    "confianza_lexica": 1.0,
+    "candidatos": [
+      {
+        "columna": "nota_final",
+        "puntuacion": 1.0
+      },
+      {
+        "columna": "nota_previa",
+        "puntuacion": 0.5
+      }
+    ],
+    "motivos": [
+      "La instrucción coincide con los términos de la columna 'nota_final'.",
+      "La puntuación léxica es 1.000 y supera al siguiente candidato por 0.500.",
+      "La columna contiene 500 objetivos válidos y 129 valores distintos.",
+      "La cardinalidad relativa del objetivo es 0.258.",
+      "El objetivo numérico tiene cardinalidad alta, compatible con una variable continua."
+    ],
+    "ambiguo": false,
+    "filas": 500,
+    "columnas": 7
+  },
+  "dataset_sha256": "6a221a46b4687a7ea3e4f99aab823d5ca43628fe72f8d61258b6c47dec734669",
+  "configuracion": {
+    "semilla": 42,
+    "presupuesto_experimentos": 5,
+    "presupuesto_segundos": 60.0,
+    "maximo_filas": 20000,
+    "maximo_categorias_por_variable": 30,
+    "versiones": {
+      "python": "3.14.10",
+      "numpy": "2.5.5",
+      "pandas": "3.1.2",
+      "scikit_learn": "1.10.0",
+      "joblib": "1.6.0"
+    }
+  },
+  "preprocesamiento": {
+    "filas_utilizables": 500,
+    "filas_invalidas_excluidas": 0,
+    "filas_duplicadas_excluidas": 0,
+    "predictores_numericos": [
+      "horas_estudio",
+      "asistencia",
+      "nota_previa",
+      "horas_sueno"
+    ],
+    "predictores_categoricos": [
+      "acceso_internet",
+      "modalidad"
+    ],
+    "columnas_constantes_excluidas": [],
+    "columnas_identificadoras_excluidas": [],
+    "columnas_fuga_excluidas_en_train": [],
+    "columna_grupo_excluida": null,
+    "imputacion_numerica": "mediana; ajustada dentro de train/fold",
+    "escalado": "StandardScaler; ajustado dentro de train/fold",
+    "imputacion_categorica": "moda; ajustada dentro de train/fold",
+    "codificacion": "OneHotEncoder(handle_unknown=ignore, max_categories=30)",
+    "separacion": "holdout antes de selección y CV; transformaciones ajustadas dentro de Pipeline"
+  },
+  "modelo_seleccionado": {
+    "nombre": "Regresión lineal",
+    "clase_estimador": "LinearRegression",
+    "parametros": {
+      "copy_X": true,
+      "fit_intercept": true,
+      "n_jobs": null,
+      "positive": false,
+      "tol": 1e-06
+    },
+    "criterio": "mayor puntuación media de validación cruzada en la partición train",
+    "ajuste_final": "entrenado en train; holdout reservado para evaluación"
+  },
+  "dependencias_reproducibles": "requirements.txt"
+}

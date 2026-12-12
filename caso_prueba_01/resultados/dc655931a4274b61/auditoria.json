@@ -1,0 +1,192 @@
+{
+  "estado": "completado",
+  "evaluacion_independiente": "aprobada",
+  "auditorias": {
+    "bug_hunter": {
+      "agente": "bug_hunter",
+      "hallazgos": [
+        {
+          "codigo": "DATOS_AUSENTES",
+          "severidad": "baja",
+          "titulo": "Valores ausentes en horas_estudio",
+          "detalle": "15 de 500 (3.0%) valores son nulos.",
+          "evidencias": [
+            {
+              "fuente": "DataFrame",
+              "linea_inicio": null,
+              "linea_fin": null,
+              "extracto": "columna=horas_estudio, ausentes=15/500"
+            }
+          ]
+        },
+        {
+          "codigo": "DATOS_AUSENTES",
+          "severidad": "baja",
+          "titulo": "Valores ausentes en asistencia",
+          "detalle": "15 de 500 (3.0%) valores son nulos.",
+          "evidencias": [
+            {
+              "fuente": "DataFrame",
+              "linea_inicio": null,
+              "linea_fin": null,
+              "extracto": "columna=asistencia, ausentes=15/500"
+            }
+          ]
+        },
+        {
+          "codigo": "DATOS_AUSENTES",
+          "severidad": "baja",
+          "titulo": "Valores ausentes en horas_sueno",
+          "detalle": "15 de 500 (3.0%) valores son nulos.",
+          "evidencias": [
+            {
+              "fuente": "DataFrame",
+              "linea_inicio": null,
+              "linea_fin": null,
+              "extracto": "columna=horas_sueno, ausentes=15/500"
+            }
+          ]
+        }
+      ]
+    },
+    "evaluador_modelos": {
+      "agente": "evaluador_modelos",
+      "estado": "aprobado",
+      "metricas_recalculadas": {
+        "mae": 1.7757500458105175,
+        "mse": 5.199255090759228,
+        "rmse": 2.280187512192633,
+        "r2": 0.5482022893708556
+      },
+      "metricas_registradas": {
+        "mae": 1.7757500458105175,
+        "mse": 5.199255090759228,
+        "rmse": 2.280187512192633,
+        "r2": 0.5482022893708556
+      },
+      "hallazgos": [],
+      "evidencia_separacion": "holdout antes de selección y CV; transformaciones ajustadas dentro de Pipeline"
+    },
+    "adversarial_agent": {
+      "agente": "adversarial_agent",
+      "hallazgos": [
+        {
+          "codigo": "ADV_SENSIBILIDAD_VALORES_EXTREMOS",
+          "severidad": "alta",
+          "titulo": "El rendimiento cambia ante valores extremos controlados",
+          "detalle": "El score cayó 4.5930 al reemplazar hasta el 5% de filas del holdout por valores a 10 rangos intercuartílicos de la mediana calculada en train.",
+          "evidencias": [
+            {
+              "fuente": "prueba adversarial de valores extremos",
+              "linea_inicio": null,
+              "linea_fin": null,
+              "extracto": "score_base=0.5482; score_extremos=-4.0448; columnas=4"
+            }
+          ]
+        }
+      ],
+      "metricas": {
+        "filas": 500,
+        "columnas": 7,
+        "objetivo_declarado": "nota_final",
+        "grupo_declarado": "",
+        "brecha_observada": null,
+        "modelo_evaluado": true,
+        "brecha_generalizacion": 0.04893239534124638,
+        "score_entrenamiento": 0.597134684712102,
+        "score_prueba": 0.5482022893708556,
+        "filas_entrenamiento": 375,
+        "filas_prueba": 125,
+        "caida_score_perturbacion": 0.0033985855432727696
+      },
+      "generalizacion": {
+        "score_entrenamiento": 0.597134684712102,
+        "score_prueba": 0.5482022893708556,
+        "brecha_score": 0.04893239534124638,
+        "filas_entrenamiento": 375,
+        "filas_prueba": 125
+      },
+      "robustez_perturbacion": {
+        "score_base": 0.5482022893708556,
+        "score_perturbado": 0.5448037038275828,
+        "caida_score": 0.0033985855432727696,
+        "intensidad_ruido_std": 0.05,
+        "columnas_numericas": 4,
+        "observaciones": 125
+      },
+      "sensibilidad_valores_extremos": {
+        "score_base": 0.5482022893708556,
+        "score_extremos": -4.044801306729978,
+        "caida_score": 4.593003596100834,
+        "columnas_evaluadas": 4,
+        "filas_alteradas_por_columna": 7,
+        "fraccion_holdout": 0.05,
+        "multiplicador_iqr": 10.0
+      }
+    },
+    "revisor_codigo": {
+      "agente": "revisor_codigo",
+      "estado": "aprobado",
+      "metodo": "AST estático; no ejecuta el script",
+      "hallazgos": []
+    }
+  },
+  "hallazgos": [
+    {
+      "codigo": "DATOS_AUSENTES",
+      "severidad": "baja",
+      "titulo": "Valores ausentes en horas_estudio",
+      "detalle": "15 de 500 (3.0%) valores son nulos.",
+      "evidencias": [
+        {
+          "fuente": "DataFrame",
+          "linea_inicio": null,
+          "linea_fin": null,
+          "extracto": "columna=horas_estudio, ausentes=15/500"
+        }
+      ]
+    },
+    {
+      "codigo": "DATOS_AUSENTES",
+      "severidad": "baja",
+      "titulo": "Valores ausentes en asistencia",
+      "detalle": "15 de 500 (3.0%) valores son nulos.",
+      "evidencias": [
+        {
+          "fuente": "DataFrame",
+          "linea_inicio": null,
+          "linea_fin": null,
+          "extracto": "columna=asistencia, ausentes=15/500"
+        }
+      ]
+    },
+    {
+      "codigo": "DATOS_AUSENTES",
+      "severidad": "baja",
+      "titulo": "Valores ausentes en horas_sueno",
+      "detalle": "15 de 500 (3.0%) valores son nulos.",
+      "evidencias": [
+        {
+          "fuente": "DataFrame",
+          "linea_inicio": null,
+          "linea_fin": null,
+          "extracto": "columna=horas_sueno, ausentes=15/500"
+        }
+      ]
+    },
+    {
+      "codigo": "ADV_SENSIBILIDAD_VALORES_EXTREMOS",
+      "severidad": "alta",
+      "titulo": "El rendimiento cambia ante valores extremos controlados",
+      "detalle": "El score cayó 4.5930 al reemplazar hasta el 5% de filas del holdout por valores a 10 rangos intercuartílicos de la mediana calculada en train.",
+      "evidencias": [
+        {
+          "fuente": "prueba adversarial de valores extremos",
+          "linea_inicio": null,
+          "linea_fin": null,
+          "extracto": "score_base=0.5482; score_extremos=-4.0448; columnas=4"
+        }
+      ]
+    }
+  ]
+}

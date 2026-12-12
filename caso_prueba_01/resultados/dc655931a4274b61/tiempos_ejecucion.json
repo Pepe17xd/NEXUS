@@ -1,0 +1,14 @@
+{
+  "inicio_monotonic": 19623.350269,
+  "duracion_total_segundos": 2.480767,
+  "duracion_grafo_segundos": 1.1872,
+  "concurrencia_maxima_observada": 2,
+  "tareas": {
+    "tarea-interpretacion-objetivo-csv": 0.016957,
+    "tarea-laboratorio-csv": 1.038242,
+    "tarea-bug-hunter-laboratorio-csv": 0.060401,
+    "tarea-adversarial-laboratorio-csv": 0.103271,
+    "tarea-evaluador-independiente-csv": 0.03504,
+    "tarea-revision-codigo-generado": 0.010628
+  }
+}

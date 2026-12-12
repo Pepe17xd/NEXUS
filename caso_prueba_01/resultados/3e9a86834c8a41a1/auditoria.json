@@ -1,0 +1,164 @@
+{
+  "estado": "completado",
+  "evaluacion_independiente": "aprobada",
+  "auditorias": {
+    "bug_hunter": {
+      "agente": "bug_hunter",
+      "hallazgos": [
+        {
+          "codigo": "DATOS_AUSENTES",
+          "severidad": "baja",
+          "titulo": "Valores ausentes en horas_estudio",
+          "detalle": "15 de 500 (3.0%) valores son nulos.",
+          "evidencias": [
+            {
+              "fuente": "DataFrame",
+              "linea_inicio": null,
+              "linea_fin": null,
+              "extracto": "columna=horas_estudio, ausentes=15/500"
+            }
+          ]
+        },
+        {
+          "codigo": "DATOS_AUSENTES",
+          "severidad": "baja",
+          "titulo": "Valores ausentes en asistencia",
+          "detalle": "15 de 500 (3.0%) valores son nulos.",
+          "evidencias": [
+            {
+              "fuente": "DataFrame",
+              "linea_inicio": null,
+              "linea_fin": null,
+              "extracto": "columna=asistencia, ausentes=15/500"
+            }
+          ]
+        },
+        {
+          "codigo": "DATOS_AUSENTES",
+          "severidad": "baja",
+          "titulo": "Valores ausentes en horas_sueno",
+          "detalle": "15 de 500 (3.0%) valores son nulos.",
+          "evidencias": [
+            {
+              "fuente": "DataFrame",
+              "linea_inicio": null,
+              "linea_fin": null,
+              "extracto": "columna=horas_sueno, ausentes=15/500"
+            }
+          ]
+        }
+      ]
+    },
+    "adversarial_agent": {
+      "agente": "adversarial_agent",
+      "hallazgos": [],
+      "metricas": {
+        "filas": 500,
+        "columnas": 7,
+        "objetivo_declarado": "nota_final",
+        "grupo_declarado": "",
+        "brecha_observada": null,
+        "modelo_evaluado": true,
+        "brecha_generalizacion": 0.048852941263831995,
+        "score_entrenamiento": 0.597134684712102,
+        "score_prueba": 0.54828174344827,
+        "filas_entrenamiento": 375,
+        "filas_prueba": 125,
+        "hallazgos": 0,
+        "caida_score_perturbacion": 0.0029083460980688924
+      },
+      "generalizacion": {
+        "score_entrenamiento": 0.597134684712102,
+        "score_prueba": 0.54828174344827,
+        "brecha_score": 0.048852941263831995,
+        "filas_entrenamiento": 375,
+        "filas_prueba": 125
+      },
+      "robustez_perturbacion": {
+        "score_base": 0.54828174344827,
+        "score_perturbado": 0.5453733973502011,
+        "caida_score": 0.0029083460980688924,
+        "intensidad_ruido_std": 0.05,
+        "columnas_numericas": 4,
+        "observaciones": 125
+      },
+      "sensibilidad_valores_extremos": {
+        "score_base": 0.54828174344827,
+        "score_extremos": 0.4947601443284305,
+        "caida_score": 0.05352159911983945,
+        "columnas_evaluadas": 4,
+        "filas_alteradas_por_columna": 7,
+        "fraccion_holdout": 0.05,
+        "multiplicador_iqr": 10.0
+      }
+    },
+    "evaluador_modelos": {
+      "agente": "evaluador_modelos",
+      "estado": "aprobado",
+      "metricas_recalculadas": {
+        "mae": 1.7755594727822135,
+        "mse": 5.198340739033312,
+        "rmse": 2.279987004136934,
+        "r2": 0.54828174344827
+      },
+      "metricas_registradas": {
+        "mae": 1.7755594727822135,
+        "mse": 5.198340739033312,
+        "rmse": 2.279987004136934,
+        "r2": 0.54828174344827
+      },
+      "hallazgos": [],
+      "evidencia_separacion": "holdout antes de selección y CV; transformaciones ajustadas dentro de Pipeline"
+    },
+    "revisor_codigo": {
+      "agente": "revisor_codigo",
+      "estado": "aprobado",
+      "metodo": "AST estático; no ejecuta el script",
+      "hallazgos": []
+    }
+  },
+  "hallazgos": [
+    {
+      "codigo": "DATOS_AUSENTES",
+      "severidad": "baja",
+      "titulo": "Valores ausentes en horas_estudio",
+      "detalle": "15 de 500 (3.0%) valores son nulos.",
+      "evidencias": [
+        {
+          "fuente": "DataFrame",
+          "linea_inicio": null,
+          "linea_fin": null,
+          "extracto": "columna=horas_estudio, ausentes=15/500"
+        }
+      ]
+    },
+    {
+      "codigo": "DATOS_AUSENTES",
+      "severidad": "baja",
+      "titulo": "Valores ausentes en asistencia",
+      "detalle": "15 de 500 (3.0%) valores son nulos.",
+      "evidencias": [
+        {
+          "fuente": "DataFrame",
+          "linea_inicio": null,
+          "linea_fin": null,
+          "extracto": "columna=asistencia, ausentes=15/500"
+        }
+      ]
+    },
+    {
+      "codigo": "DATOS_AUSENTES",
+      "severidad": "baja",
+      "titulo": "Valores ausentes en horas_sueno",
+      "detalle": "15 de 500 (3.0%) valores son nulos.",
+      "evidencias": [
+        {
+          "fuente": "DataFrame",
+          "linea_inicio": null,
+          "linea_fin": null,
+          "extracto": "columna=horas_sueno, ausentes=15/500"
+        }
+      ]
+    }
+  ]
+}

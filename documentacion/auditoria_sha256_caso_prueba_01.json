@@ -1,0 +1,269 @@
+{
+  "alcance": "Hashes recalculados de todos los archivos regulares de las tres entregas históricas; no se modificó ninguna entrega.",
+  "comparaciones": {
+    "3e9a86834c8a41a1__568a89d8bd3943cd": {
+      "archivos_diferentes": [
+        "README_resultados.md",
+        "auditoria.json",
+        "configuracion_experimento.json",
+        "decisiones_agentes.json",
+        "informe_csv.json",
+        "informe_csv.md",
+        "tiempos_ejecucion.json"
+      ],
+      "archivos_identicos": [
+        "comparacion_modelos.png",
+        "modelo.joblib",
+        "modelo.json",
+        "reproducir.py",
+        "requirements.txt"
+      ]
+    },
+    "3e9a86834c8a41a1__dc655931a4274b61": {
+      "archivos_diferentes": [
+        "README_resultados.md",
+        "auditoria.json",
+        "comparacion_modelos.png",
+        "configuracion_experimento.json",
+        "decisiones_agentes.json",
+        "informe_csv.json",
+        "informe_csv.md",
+        "modelo.joblib",
+        "modelo.json",
+        "reproducir.py",
+        "tiempos_ejecucion.json"
+      ],
+      "archivos_identicos": [
+        "requirements.txt"
+      ]
+    },
+    "568a89d8bd3943cd__dc655931a4274b61": {
+      "archivos_diferentes": [
+        "README_resultados.md",
+        "auditoria.json",
+        "comparacion_modelos.png",
+        "configuracion_experimento.json",
+        "decisiones_agentes.json",
+        "informe_csv.json",
+        "informe_csv.md",
+        "modelo.joblib",
+        "modelo.json",
+        "reproducir.py",
+        "tiempos_ejecucion.json"
+      ],
+      "archivos_identicos": [
+        "requirements.txt"
+      ]
+    }
+  },
+  "ejecuciones": {
+    "3e9a86834c8a41a1": {
+      "coincidencia_hash_declarado": {
+        "modelo.joblib": true,
+        "modelo.json": false,
+        "reproducir.py": false
+      },
+      "dataset_sha256": "6a221a46b4687a7ea3e4f99aab823d5ca43628fe72f8d61258b6c47dec734669",
+      "hash_declarado_coincide_sin_ultimo_salto_de_linea": {
+        "modelo.joblib": true,
+        "modelo.json": true,
+        "reproducir.py": true
+      },
+      "metricas_holdout": {
+        "filas_prueba": 125,
+        "generalizacion": {
+          "brecha_score": 0.048852941263831995,
+          "filas_entrenamiento": 375,
+          "filas_prueba": 125,
+          "score_entrenamiento": 0.597134684712102,
+          "score_prueba": 0.54828174344827
+        },
+        "mae": 1.7755594727822135,
+        "mae_media_cv": 1.4985878064474554,
+        "mse": 5.198340739033312,
+        "r2": 0.54828174344827,
+        "rmse": 2.279987004136934,
+        "variabilidad_mae_cv": 0.058641837904089056
+      },
+      "preprocesamiento": "MinMaxScaler(clip=True); extremos limitados al rango de train/fold",
+      "pruebas_adversariales": {
+        "extremos": {
+          "caida_score": 0.05352159911983945,
+          "columnas_evaluadas": 4,
+          "filas_alteradas_por_columna": 7,
+          "fraccion_holdout": 0.05,
+          "multiplicador_iqr": 10.0,
+          "score_base": 0.54828174344827,
+          "score_extremos": 0.4947601443284305
+        },
+        "gaussiana": {
+          "caida_score": 0.0029083460980688924,
+          "columnas_numericas": 4,
+          "intensidad_ruido_std": 0.05,
+          "observaciones": 125,
+          "score_base": 0.54828174344827,
+          "score_perturbado": 0.5453733973502011
+        }
+      },
+      "semilla": 42,
+      "sha256_actual": {
+        "README_resultados.md": "16d623cfa5c9bca7e06ede16fb92084d8a326d8c8b76aecb72f8354f08153f8d",
+        "auditoria.json": "c8e47e5ef6dffc7614de2e8bd3deeabdbb80e4fbd4f0f597c9d77d36702583fc",
+        "comparacion_modelos.png": "5e3857f9716e68db7ce5e0768f9753ccdaccab7d3a87d27620c6213fccb714c8",
+        "configuracion_experimento.json": "f3fc89509bc16d7c020186eeefc3ed1151e9a71ab8ec2ac6349f94e9bad78fa2",
+        "decisiones_agentes.json": "748a199802db03fe2cb0fd7ed996feee7e7bb9e6046c5801e8ba65ad6d4fea50",
+        "informe_csv.json": "28ee6ab3869e5351d65bd1867738405e26cfd5a5da89adda665eb7276863aa6b",
+        "informe_csv.md": "99697143aed86c3fd03f4941149f60295372f96eead2d6035a11ab15d046d53f",
+        "modelo.joblib": "8503aee68ad217fe00908d4e0f0c7e6e3caac1294e44aabc9e5b104233129c53",
+        "modelo.json": "099d79f708115d7d2e35d1365f0e897542401101b1e2539a37a4f169c4ea3eb9",
+        "reproducir.py": "f046c7a268a9371f738206df2389fb6790a181df1607a2d55a3d0382304e6eb0",
+        "requirements.txt": "91d1fa2ac9b3e0261e9391fb1201d91e04b08e02aa5eee34fa161abdf5ec016e",
+        "tiempos_ejecucion.json": "475f483aeb946449bbd55355f17bde71508da16c2ea15309827cd9012478f1ce"
+      },
+      "sha256_declarado_en_informe": {
+        "modelo.joblib": "8503aee68ad217fe00908d4e0f0c7e6e3caac1294e44aabc9e5b104233129c53",
+        "modelo.json": "a7a5cb078b78a997eeaf3695dd7e102d033532002057f148ba33a24b38415738",
+        "reproducir.py": "850bb5b77054dbf601ab92ba02bf6c53c301c1c115a7c87b998b0b1c05a869ea"
+      }
+    },
+    "568a89d8bd3943cd": {
+      "coincidencia_hash_declarado": {
+        "modelo.joblib": true,
+        "modelo.json": true,
+        "reproducir.py": true
+      },
+      "dataset_sha256": "6a221a46b4687a7ea3e4f99aab823d5ca43628fe72f8d61258b6c47dec734669",
+      "hash_declarado_coincide_sin_ultimo_salto_de_linea": {
+        "modelo.joblib": true,
+        "modelo.json": false,
+        "reproducir.py": false
+      },
+      "metricas_holdout": {
+        "filas_prueba": 125,
+        "generalizacion": {
+          "brecha_score": 0.048852941263831995,
+          "filas_entrenamiento": 375,
+          "filas_prueba": 125,
+          "score_entrenamiento": 0.597134684712102,
+          "score_prueba": 0.54828174344827
+        },
+        "mae": 1.7755594727822135,
+        "mae_media_cv": 1.4985878064474554,
+        "mse": 5.198340739033312,
+        "r2": 0.54828174344827,
+        "rmse": 2.279987004136934,
+        "variabilidad_mae_cv": 0.058641837904089056
+      },
+      "preprocesamiento": "MinMaxScaler(clip=True); extremos limitados al rango de train/fold",
+      "pruebas_adversariales": {
+        "extremos": {
+          "caida_score": 0.05352159911983945,
+          "columnas_evaluadas": 4,
+          "filas_alteradas_por_columna": 7,
+          "fraccion_holdout": 0.05,
+          "multiplicador_iqr": 10.0,
+          "score_base": 0.54828174344827,
+          "score_extremos": 0.4947601443284305
+        },
+        "gaussiana": {
+          "caida_score": 0.0029083460980688924,
+          "columnas_numericas": 4,
+          "intensidad_ruido_std": 0.05,
+          "observaciones": 125,
+          "score_base": 0.54828174344827,
+          "score_perturbado": 0.5453733973502011
+        }
+      },
+      "semilla": 42,
+      "sha256_actual": {
+        "README_resultados.md": "83a6021f18d1000ab184ee6c13210fa5a0e02251880173d1564da4d7eedf0f40",
+        "auditoria.json": "97d73d7df2242c19614079b599745ea7bd499470ae1db564d32022d0cb900dca",
+        "comparacion_modelos.png": "5e3857f9716e68db7ce5e0768f9753ccdaccab7d3a87d27620c6213fccb714c8",
+        "configuracion_experimento.json": "ed636824a1280c53b138f3f2633f45dfd6365b32db5a3865e0a67fde6700efc1",
+        "decisiones_agentes.json": "00935e9d8ea37bdd0b7a2509b44207a73592a8f26c11b2acdc21ba411678b3b5",
+        "informe_csv.json": "7eef3ec942ff34927becb20f47a21df0944cc68b03511430ad5813dcedf11606",
+        "informe_csv.md": "6a482a5bc471ca2fe2ca80d93f4764e293ade7468c4758a48430bfec8d02392c",
+        "modelo.joblib": "8503aee68ad217fe00908d4e0f0c7e6e3caac1294e44aabc9e5b104233129c53",
+        "modelo.json": "099d79f708115d7d2e35d1365f0e897542401101b1e2539a37a4f169c4ea3eb9",
+        "reproducir.py": "f046c7a268a9371f738206df2389fb6790a181df1607a2d55a3d0382304e6eb0",
+        "requirements.txt": "91d1fa2ac9b3e0261e9391fb1201d91e04b08e02aa5eee34fa161abdf5ec016e",
+        "tiempos_ejecucion.json": "907bc84101b2b11ffdf06e1630f9e09331fff6dcb0ce9d45606324e5c68efa4b"
+      },
+      "sha256_declarado_en_informe": {
+        "modelo.joblib": "8503aee68ad217fe00908d4e0f0c7e6e3caac1294e44aabc9e5b104233129c53",
+        "modelo.json": "099d79f708115d7d2e35d1365f0e897542401101b1e2539a37a4f169c4ea3eb9",
+        "reproducir.py": "f046c7a268a9371f738206df2389fb6790a181df1607a2d55a3d0382304e6eb0"
+      }
+    },
+    "dc655931a4274b61": {
+      "coincidencia_hash_declarado": {
+        "modelo.joblib": true,
+        "modelo.json": false,
+        "reproducir.py": false
+      },
+      "dataset_sha256": "6a221a46b4687a7ea3e4f99aab823d5ca43628fe72f8d61258b6c47dec734669",
+      "hash_declarado_coincide_sin_ultimo_salto_de_linea": {
+        "modelo.joblib": true,
+        "modelo.json": true,
+        "reproducir.py": true
+      },
+      "metricas_holdout": {
+        "filas_prueba": 125,
+        "generalizacion": {
+          "brecha_score": 0.04893239534124638,
+          "filas_entrenamiento": 375,
+          "filas_prueba": 125,
+          "score_entrenamiento": 0.597134684712102,
+          "score_prueba": 0.5482022893708556
+        },
+        "mae": 1.7757500458105175,
+        "mae_media_cv": 1.4983548908164506,
+        "mse": 5.199255090759228,
+        "r2": 0.5482022893708556,
+        "rmse": 2.280187512192633,
+        "variabilidad_mae_cv": 0.058597280538716406
+      },
+      "preprocesamiento": "StandardScaler; ajustado dentro de train/fold",
+      "pruebas_adversariales": {
+        "extremos": {
+          "caida_score": 4.593003596100834,
+          "columnas_evaluadas": 4,
+          "filas_alteradas_por_columna": 7,
+          "fraccion_holdout": 0.05,
+          "multiplicador_iqr": 10.0,
+          "score_base": 0.5482022893708556,
+          "score_extremos": -4.044801306729978
+        },
+        "gaussiana": {
+          "caida_score": 0.0033985855432727696,
+          "columnas_numericas": 4,
+          "intensidad_ruido_std": 0.05,
+          "observaciones": 125,
+          "score_base": 0.5482022893708556,
+          "score_perturbado": 0.5448037038275828
+        }
+      },
+      "semilla": 42,
+      "sha256_actual": {
+        "README_resultados.md": "e8fa1876e4ff01d1ca418de1eb2105de343c039d921d1eaa777a96302e42da18",
+        "auditoria.json": "219cef20dbe566f2f77138ce87e53a50002979d2a96e07de58149091efac61b7",
+        "comparacion_modelos.png": "7e9c0aeb6ad7122aa2b98055c49ae39056b548ba24fe476bf95c054d0925980d",
+        "configuracion_experimento.json": "97be1cef98aff80470daeb944e381c718b85a6ba876e21a772380dadcf79ef78",
+        "decisiones_agentes.json": "ed6e8204b2aa6c08d2107466673ea0a5eea445825d82e6825b6e6b7cf8425942",
+        "informe_csv.json": "5ff616925f7b80c04a88fa269e9d3280fcbfab075aac5b3876991ef8d3729d9c",
+        "informe_csv.md": "617eacfb0ee6aa94e98db3883950014365ea0cb5e55d019cd10fca7ac9988011",
+        "modelo.joblib": "564b095159a68f80dd01b6b4ca86d95ec6629f00eab3b4ebbc115234a19e4684",
+        "modelo.json": "9d4c2f0b92c32938f523b2d3f9a2318a67a02aac728a6f2c223212feb1a3a393",
+        "reproducir.py": "853574f42396497c656612c126e7994740121521b4ac2fb2101728e3b8fa8c89",
+        "requirements.txt": "91d1fa2ac9b3e0261e9391fb1201d91e04b08e02aa5eee34fa161abdf5ec016e",
+        "tiempos_ejecucion.json": "e47f90c8a1f9ce7ba1e278da8c5669ae90791b045708081449b40e45c201e08d"
+      },
+      "sha256_declarado_en_informe": {
+        "modelo.joblib": "564b095159a68f80dd01b6b4ca86d95ec6629f00eab3b4ebbc115234a19e4684",
+        "modelo.json": "6961df1abf861e448aad3b001b67e11a2064584d23a736ac91aa51c89ec9010a",
+        "reproducir.py": "223efc35e8c248726da99175dff7fb57908ef6730905c08412124e7d0675ab49"
+      }
+    }
+  },
+  "formato": "nexus-auditoria-historica-sha256-v1"
+}

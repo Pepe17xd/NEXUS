@@ -1,0 +1,573 @@
+{
+  "formato": "nexus-informe-csv-v1",
+  "estado": "completado",
+  "conjunto_datos": {
+    "filas": 500,
+    "columnas": 7,
+    "duplicados": 0,
+    "perfil_columnas": [
+      {
+        "nombre": "horas_estudio",
+        "dtype": "float64",
+        "tipo_detectado": "numérica",
+        "valores_distintos": 91,
+        "cardinalidad": 0.182,
+        "valores_ausentes": 15,
+        "porcentaje_ausente": 0.03,
+        "es_constante": false,
+        "posible_identificador": false,
+        "motivo_identificador": null,
+        "minimo": 1.0,
+        "percentil_25": 3.1,
+        "mediana": 5.5,
+        "media": 5.458144329896907,
+        "percentil_75": 7.7,
+        "maximo": 10.0,
+        "valores_infinitos": 0,
+        "anomalías_iqr": 0,
+        "categorías_frecuentes": null
+      },
+      {
+        "nombre": "asistencia",
+        "dtype": "float64",
+        "tipo_detectado": "numérica",
+        "valores_distintos": 301,
+        "cardinalidad": 0.602,
+        "valores_ausentes": 15,
+        "porcentaje_ausente": 0.03,
+        "es_constante": false,
+        "posible_identificador": false,
+        "motivo_identificador": null,
+        "minimo": 50.1,
+        "percentil_25": 62.2,
+        "mediana": 74.5,
+        "media": 74.90494845360826,
+        "percentil_75": 88.2,
+        "maximo": 99.9,
+        "valores_infinitos": 0,
+        "anomalías_iqr": 0,
+        "categorías_frecuentes": null
+      },
+      {
+        "nombre": "nota_previa",
+        "dtype": "float64",
+        "tipo_detectado": "numérica",
+        "valores_distintos": 128,
+        "cardinalidad": 0.256,
+        "valores_ausentes": 0,
+        "porcentaje_ausente": 0.0,
+        "es_constante": false,
+        "posible_identificador": false,
+        "motivo_identificador": null,
+        "minimo": 5.0,
+        "percentil_25": 8.2,
+        "mediana": 11.4,
+        "media": 11.56,
+        "percentil_75": 14.9,
+        "maximo": 18.0,
+        "valores_infinitos": 0,
+        "anomalías_iqr": 0,
+        "categorías_frecuentes": null
+      },
+      {
+        "nombre": "horas_sueno",
+        "dtype": "float64",
+        "tipo_detectado": "numérica",
+        "valores_distintos": 51,
+        "cardinalidad": 0.102,
+        "valores_ausentes": 15,
+        "porcentaje_ausente": 0.03,
+        "es_constante": false,
+        "posible_identificador": false,
+        "motivo_identificador": null,
+        "minimo": 4.0,
+        "percentil_25": 5.3,
+        "mediana": 6.5,
+        "media": 6.572989690721649,
+        "percentil_75": 7.8,
+        "maximo": 9.0,
+        "valores_infinitos": 0,
+        "anomalías_iqr": 0,
+        "categorías_frecuentes": null
+      },
+      {
+        "nombre": "acceso_internet",
+        "dtype": "str",
+        "tipo_detectado": "categórica",
+        "valores_distintos": 2,
+        "cardinalidad": 0.004,
+        "valores_ausentes": 0,
+        "porcentaje_ausente": 0.0,
+        "es_constante": false,
+        "posible_identificador": false,
+        "motivo_identificador": null,
+        "minimo": null,
+        "percentil_25": null,
+        "mediana": null,
+        "media": null,
+        "percentil_75": null,
+        "maximo": null,
+        "valores_infinitos": 0,
+        "anomalías_iqr": 0,
+        "categorías_frecuentes": 2
+      },
+      {
+        "nombre": "modalidad",
+        "dtype": "str",
+        "tipo_detectado": "categórica",
+        "valores_distintos": 2,
+        "cardinalidad": 0.004,
+        "valores_ausentes": 0,
+        "porcentaje_ausente": 0.0,
+        "es_constante": false,
+        "posible_identificador": false,
+        "motivo_identificador": null,
+        "minimo": null,
+        "percentil_25": null,
+        "mediana": null,
+        "media": null,
+        "percentil_75": null,
+        "maximo": null,
+        "valores_infinitos": 0,
+        "anomalías_iqr": 0,
+        "categorías_frecuentes": 2
+      },
+      {
+        "nombre": "nota_final",
+        "dtype": "float64",
+        "tipo_detectado": "numérica",
+        "valores_distintos": 129,
+        "cardinalidad": 0.258,
+        "valores_ausentes": 0,
+        "porcentaje_ausente": 0.0,
+        "es_constante": false,
+        "posible_identificador": false,
+        "motivo_identificador": null,
+        "minimo": 5.3,
+        "percentil_25": 11.0,
+        "mediana": 13.0,
+        "media": 13.066600000000001,
+        "percentil_75": 15.125,
+        "maximo": 20.0,
+        "valores_infinitos": 0,
+        "anomalías_iqr": 0,
+        "categorías_frecuentes": null
+      }
+    ]
+  },
+  "objetivo": {
+    "columna_objetivo": "nota_final",
+    "tipo_sugerido": "regresion",
+    "tipo_confirmado": "regresion",
+    "confirmacion_requerida": false,
+    "motivos": [
+      "La columna contiene 500 objetivos válidos y 129 valores distintos.",
+      "La cardinalidad relativa del objetivo es 0.258.",
+      "El objetivo numérico tiene cardinalidad alta, compatible con una variable continua."
+    ],
+    "filas_objetivo_validas": 500,
+    "clases_observadas": 129,
+    "cardinalidad_objetivo": 0.258
+  },
+  "decision_supervisor": {
+    "columna_objetivo": "nota_final",
+    "tipo_problema": "regresion",
+    "confianza_lexica": 1.0,
+    "candidatos": [
+      {
+        "columna": "nota_final",
+        "puntuacion": 1.0
+      },
+      {
+        "columna": "nota_previa",
+        "puntuacion": 0.5
+      }
+    ],
+    "motivos": [
+      "La instrucción coincide con los términos de la columna 'nota_final'.",
+      "La puntuación léxica es 1.000 y supera al siguiente candidato por 0.500.",
+      "La columna contiene 500 objetivos válidos y 129 valores distintos.",
+      "La cardinalidad relativa del objetivo es 0.258.",
+      "El objetivo numérico tiene cardinalidad alta, compatible con una variable continua."
+    ],
+    "ambiguo": false,
+    "filas": 500,
+    "columnas": 7
+  },
+  "preprocesamiento": {
+    "filas_utilizables": 500,
+    "filas_invalidas_excluidas": 0,
+    "filas_duplicadas_excluidas": 0,
+    "predictores_numericos": [
+      "horas_estudio",
+      "asistencia",
+      "nota_previa",
+      "horas_sueno"
+    ],
+    "predictores_categoricos": [
+      "acceso_internet",
+      "modalidad"
+    ],
+    "columnas_constantes_excluidas": [],
+    "columnas_identificadoras_excluidas": [],
+    "columnas_fuga_excluidas_en_train": [],
+    "columna_grupo_excluida": null,
+    "imputacion_numerica": "mediana; ajustada dentro de train/fold",
+    "escalado": "MinMaxScaler(clip=True); extremos limitados al rango de train/fold",
+    "imputacion_categorica": "moda; ajustada dentro de train/fold",
+    "codificacion": "OneHotEncoder(handle_unknown=ignore, max_categories=30)",
+    "separacion": "holdout antes de selección y CV; transformaciones ajustadas dentro de Pipeline"
+  },
+  "experimentos": [
+    {
+      "modelo": "Regresión lineal",
+      "clase_estimador": "LinearRegression",
+      "estado": "completado",
+      "metricas_cv": {
+        "media": -1.4985878064474554,
+        "desviacion": 0.058641837904089056,
+        "puntuacion": "neg_mean_absolute_error"
+      },
+      "segundos": 0.0696,
+      "parametros": {
+        "copy_X": true,
+        "fit_intercept": true,
+        "n_jobs": null,
+        "positive": false,
+        "tol": 1e-06
+      }
+    },
+    {
+      "modelo": "Árbol de decisión",
+      "clase_estimador": "DecisionTreeRegressor",
+      "estado": "completado",
+      "metricas_cv": {
+        "media": -2.1485144313104843,
+        "desviacion": 0.09722004128346609,
+        "puntuacion": "neg_mean_absolute_error"
+      },
+      "segundos": 0.0409,
+      "parametros": {
+        "categorical_features": null,
+        "ccp_alpha": 0.0,
+        "criterion": "squared_error",
+        "max_depth": 8,
+        "max_features": null,
+        "max_leaf_nodes": null,
+        "min_impurity_decrease": 0.0,
+        "min_samples_leaf": 1,
+        "min_samples_split": 2,
+        "min_weight_fraction_leaf": 0.0,
+        "monotonic_cst": null,
+        "random_state": 42,
+        "splitter": "best"
+      }
+    },
+    {
+      "modelo": "Random Forest",
+      "clase_estimador": "RandomForestRegressor",
+      "estado": "completado",
+      "metricas_cv": {
+        "media": -1.6789054429865,
+        "desviacion": 0.04008995397343271,
+        "puntuacion": "neg_mean_absolute_error"
+      },
+      "segundos": 0.3604,
+      "parametros": {
+        "bootstrap": true,
+        "categorical_features": null,
+        "ccp_alpha": 0.0,
+        "criterion": "squared_error",
+        "max_depth": 10,
+        "max_features": 1.0,
+        "max_leaf_nodes": null,
+        "max_samples": null,
+        "min_impurity_decrease": 0.0,
+        "min_samples_leaf": 1,
+        "min_samples_split": 2,
+        "min_weight_fraction_leaf": 0.0,
+        "monotonic_cst": null,
+        "n_estimators": 80,
+        "n_jobs": 1,
+        "oob_score": false,
+        "random_state": 42,
+        "verbose": 0,
+        "warm_start": false
+      }
+    },
+    {
+      "modelo": "KNN",
+      "clase_estimador": "KNeighborsRegressor",
+      "estado": "completado",
+      "metricas_cv": {
+        "media": -1.850541720317603,
+        "desviacion": 0.030032677169158202,
+        "puntuacion": "neg_mean_absolute_error"
+      },
+      "segundos": 0.0749,
+      "parametros": {
+        "algorithm": "auto",
+        "leaf_size": 30,
+        "metric": "minkowski",
+        "metric_params": null,
+        "n_jobs": 1,
+        "n_neighbors": 3,
+        "p": 2,
+        "weights": "distance"
+      }
+    },
+    {
+      "modelo": "Gradient Boosting",
+      "clase_estimador": "GradientBoostingRegressor",
+      "estado": "completado",
+      "metricas_cv": {
+        "media": -1.6513826439511072,
+        "desviacion": 0.06749695144867197,
+        "puntuacion": "neg_mean_absolute_error"
+      },
+      "segundos": 0.2288,
+      "parametros": {
+        "alpha": 0.9,
+        "ccp_alpha": 0.0,
+        "criterion": "deprecated",
+        "init": null,
+        "learning_rate": 0.1,
+        "loss": "squared_error",
+        "max_depth": 2,
+        "max_features": null,
+        "max_leaf_nodes": null,
+        "min_impurity_decrease": 0.0,
+        "min_samples_leaf": 1,
+        "min_samples_split": 2,
+        "min_weight_fraction_leaf": 0.0,
+        "n_estimators": 60,
+        "n_iter_no_change": null,
+        "random_state": 42,
+        "subsample": 1.0,
+        "tol": 0.0001,
+        "validation_fraction": 0.1,
+        "verbose": 0,
+        "warm_start": false
+      }
+    }
+  ],
+  "modelo_seleccionado": {
+    "nombre": "Regresión lineal",
+    "clase_estimador": "LinearRegression",
+    "parametros": {
+      "copy_X": true,
+      "fit_intercept": true,
+      "n_jobs": null,
+      "positive": false,
+      "tol": 1e-06
+    },
+    "criterio": "mayor puntuación media de validación cruzada en la partición train",
+    "ajuste_final": "entrenado en train; holdout reservado para evaluación"
+  },
+  "metricas_holdout": {
+    "mae": 1.7755594727822135,
+    "mse": 5.198340739033312,
+    "rmse": 2.279987004136934,
+    "r2": 0.54828174344827,
+    "filas_prueba": 125,
+    "mae_media_cv": 1.4985878064474554,
+    "variabilidad_mae_cv": 0.058641837904089056,
+    "generalizacion": {
+      "score_entrenamiento": 0.597134684712102,
+      "score_prueba": 0.54828174344827,
+      "brecha_score": 0.048852941263831995,
+      "filas_entrenamiento": 375,
+      "filas_prueba": 125
+    }
+  },
+  "auditorias": {
+    "bug_hunter": {
+      "agente": "bug_hunter",
+      "hallazgos": [
+        {
+          "codigo": "DATOS_AUSENTES",
+          "severidad": "baja",
+          "titulo": "Valores ausentes en horas_estudio",
+          "detalle": "15 de 500 (3.0%) valores son nulos.",
+          "evidencias": [
+            {
+              "fuente": "DataFrame",
+              "linea_inicio": null,
+              "linea_fin": null,
+              "extracto": "columna=horas_estudio, ausentes=15/500"
+            }
+          ]
+        },
+        {
+          "codigo": "DATOS_AUSENTES",
+          "severidad": "baja",
+          "titulo": "Valores ausentes en asistencia",
+          "detalle": "15 de 500 (3.0%) valores son nulos.",
+          "evidencias": [
+            {
+              "fuente": "DataFrame",
+              "linea_inicio": null,
+              "linea_fin": null,
+              "extracto": "columna=asistencia, ausentes=15/500"
+            }
+          ]
+        },
+        {
+          "codigo": "DATOS_AUSENTES",
+          "severidad": "baja",
+          "titulo": "Valores ausentes en horas_sueno",
+          "detalle": "15 de 500 (3.0%) valores son nulos.",
+          "evidencias": [
+            {
+              "fuente": "DataFrame",
+              "linea_inicio": null,
+              "linea_fin": null,
+              "extracto": "columna=horas_sueno, ausentes=15/500"
+            }
+          ]
+        }
+      ]
+    },
+    "adversarial_agent": {
+      "agente": "adversarial_agent",
+      "hallazgos": [],
+      "metricas": {
+        "filas": 500,
+        "columnas": 7,
+        "objetivo_declarado": "nota_final",
+        "grupo_declarado": "",
+        "brecha_observada": null,
+        "modelo_evaluado": true,
+        "brecha_generalizacion": 0.048852941263831995,
+        "score_entrenamiento": 0.597134684712102,
+        "score_prueba": 0.54828174344827,
+        "filas_entrenamiento": 375,
+        "filas_prueba": 125,
+        "hallazgos": 0,
+        "caida_score_perturbacion": 0.0029083460980688924
+      },
+      "generalizacion": {
+        "score_entrenamiento": 0.597134684712102,
+        "score_prueba": 0.54828174344827,
+        "brecha_score": 0.048852941263831995,
+        "filas_entrenamiento": 375,
+        "filas_prueba": 125
+      },
+      "robustez_perturbacion": {
+        "score_base": 0.54828174344827,
+        "score_perturbado": 0.5453733973502011,
+        "caida_score": 0.0029083460980688924,
+        "intensidad_ruido_std": 0.05,
+        "columnas_numericas": 4,
+        "observaciones": 125
+      },
+      "sensibilidad_valores_extremos": {
+        "score_base": 0.54828174344827,
+        "score_extremos": 0.4947601443284305,
+        "caida_score": 0.05352159911983945,
+        "columnas_evaluadas": 4,
+        "filas_alteradas_por_columna": 7,
+        "fraccion_holdout": 0.05,
+        "multiplicador_iqr": 10.0
+      }
+    },
+    "evaluador_modelos": {
+      "agente": "evaluador_modelos",
+      "estado": "aprobado",
+      "metricas_recalculadas": {
+        "mae": 1.7755594727822135,
+        "mse": 5.198340739033312,
+        "rmse": 2.279987004136934,
+        "r2": 0.54828174344827
+      },
+      "metricas_registradas": {
+        "mae": 1.7755594727822135,
+        "mse": 5.198340739033312,
+        "rmse": 2.279987004136934,
+        "r2": 0.54828174344827
+      },
+      "hallazgos": [],
+      "evidencia_separacion": "holdout antes de selección y CV; transformaciones ajustadas dentro de Pipeline"
+    },
+    "revisor_codigo": {
+      "agente": "revisor_codigo",
+      "estado": "aprobado",
+      "metodo": "AST estático; no ejecuta el script",
+      "hallazgos": []
+    }
+  },
+  "auditorias_requeridas": [
+    "bug_hunter",
+    "adversarial_agent",
+    "evaluador_modelos",
+    "revisor_codigo"
+  ],
+  "limitaciones": [
+    "La evaluación es un holdout aleatorio; no sustituye una validación temporal o causal.",
+    "La auditoría adversarial aplica una perturbación gaussiana acotada a las columnas numéricas.",
+    "modelo.json contiene estado JSON de datos; NEXUS aún no carga ni predice desde ese formato.",
+    "modelo.joblib es un artefacto ejecutable generado por esta ejecución; no cargue archivos joblib externos."
+  ],
+  "identificador_dataset_sha256": "6a221a46b4687a7ea3e4f99aab823d5ca43628fe72f8d61258b6c47dec734669",
+  "configuracion_experimento": {
+    "semilla": 42,
+    "presupuesto_experimentos": 5,
+    "presupuesto_segundos": 60.0,
+    "maximo_filas": 20000,
+    "maximo_categorias_por_variable": 30,
+    "versiones": {
+      "python": "3.14.10",
+      "numpy": "2.5.5",
+      "pandas": "3.1.2",
+      "scikit_learn": "1.10.0",
+      "joblib": "1.6.0"
+    }
+  },
+  "exportacion": {
+    "archivo": "modelo.json",
+    "formato": "nexus-modelo-tabular-json-v1",
+    "no_ejecutable": true,
+    "sha256": "a7a5cb078b78a997eeaf3695dd7e102d033532002057f148ba33a24b38415738",
+    "cargador_nexus_disponible": false,
+    "modelo_entrenado": {
+      "archivo": "modelo.joblib",
+      "sha256": "8503aee68ad217fe00908d4e0f0c7e6e3caac1294e44aabc9e5b104233129c53",
+      "permisos": "0600"
+    },
+    "codigo_reproducible": {
+      "archivo": "reproducir.py",
+      "sha256": "850bb5b77054dbf601ab92ba02bf6c53c301c1c115a7c87b998b0b1c05a869ea"
+    },
+    "dependencias": "requirements.txt"
+  },
+  "artefactos": {
+    "modelo_joblib_sha256": "8503aee68ad217fe00908d4e0f0c7e6e3caac1294e44aabc9e5b104233129c53",
+    "fuente_sha256": "850bb5b77054dbf601ab92ba02bf6c53c301c1c115a7c87b998b0b1c05a869ea",
+    "fuente_ast": "pendiente_de_revision"
+  },
+  "grafico_comparacion": "comparacion_modelos.png",
+  "supervision": {
+    "motor": "planificador_local_determinista",
+    "procesamiento_externo": false,
+    "aviso": "La interpretación offline usa coincidencias explicables; no invocó NVIDIA Nemotron."
+  },
+  "evaluacion_independiente": "aprobada",
+  "revisor_codigo": "aprobado",
+  "publicacion": {
+    "directorio": "caso_prueba_01/resultados/3e9a86834c8a41a1",
+    "archivos": [
+      "informe_csv.json",
+      "informe_csv.md",
+      "modelo.json",
+      "modelo.joblib",
+      "reproducir.py",
+      "requirements.txt",
+      "comparacion_modelos.png",
+      "auditoria.json",
+      "decisiones_agentes.json",
+      "configuracion_experimento.json",
+      "tiempos_ejecucion.json",
+      "README_resultados.md"
+    ]
+  }
+}
