@@ -86,10 +86,75 @@ class PlanificadorNemotron:
         except ValidationError as error:
             raise ValueError("La propuesta del supervisor no cumple el contrato de plan.") from error
         tareas = self._validar_tareas(plan.tareas, solicitud, capacidades, referencias)
+        if solicitud.modo_autonomo:
+            tareas = self._validar_plan_csv_autonomo(tareas, solicitud)
         mensajes = ["Plan estructurado propuesto por Nemotron y validado contra el registro de herramientas."]
         if not tareas:
             mensajes.append("Nemotron no encontró una capacidad registrada adecuada para este objetivo.")
         return tareas, mensajes
+
+    @staticmethod
+    def _validar_plan_csv_autonomo(tareas: list[Tarea], solicitud: Solicitud) -> list[Tarea]:
+        """Exige el flujo CSV completo y fija parámetros que pertenecen al usuario."""
+        requeridas = {
+            "interpretar_objetivo_csv",
+            "ejecutar_laboratorio_csv",
+            "auditar_csv_laboratorio",
+            "auditar_modelo_csv",
+            "auditar_modelo_entrenado_csv",
+            "revisar_codigo_reproducible_csv",
+        }
+        por_herramienta: dict[str, Tarea] = {}
+        for tarea in tareas:
+            if tarea.herramienta not in requeridas:
+                raise PermissionError("El plan CSV autónomo incluye una capacidad fuera del flujo aprobado.")
+            if tarea.herramienta in por_herramienta:
+                raise ValueError("El plan CSV autónomo repite una herramienta obligatoria.")
+            por_herramienta[tarea.herramienta] = tarea
+        if set(por_herramienta) != requeridas:
+            faltantes = sorted(requeridas.difference(por_herramienta))
+            raise ValueError(f"El plan CSV autónomo omitió capacidades requeridas: {faltantes}.")
+
+        interpretacion = por_herramienta["interpretar_objetivo_csv"]
+        laboratorio = por_herramienta["ejecutar_laboratorio_csv"]
+        if interpretacion.id not in laboratorio.dependencias:
+            raise ValueError("El entrenamiento debe depender de la interpretación del objetivo.")
+        for herramienta in requeridas.difference({"interpretar_objetivo_csv", "ejecutar_laboratorio_csv"}):
+            if laboratorio.id not in por_herramienta[herramienta].dependencias:
+                raise ValueError("Cada auditoría debe depender del entrenamiento verificado.")
+
+        parametros_fijos: dict[str, dict[str, Any]] = {
+            "interpretar_objetivo_csv": {
+                "csv": solicitud.csv,
+                "objetivo": solicitud.objetivo,
+                "columna_objetivo": solicitud.columna_objetivo,
+                "confirmar_problema": solicitud.confirmar_problema,
+            },
+            "ejecutar_laboratorio_csv": {
+                "csv": solicitud.csv,
+                "columna_objetivo": solicitud.columna_objetivo,
+                "confirmar_problema": solicitud.confirmar_problema,
+                "columna_grupo": solicitud.columna_grupo,
+                "columna_tiempo": solicitud.columna_tiempo,
+                "presupuesto_experimentos": solicitud.presupuesto_experimentos,
+                "semilla": solicitud.semilla,
+            },
+            "auditar_csv_laboratorio": {
+                "csv": solicitud.csv,
+                "columna_objetivo": solicitud.columna_objetivo,
+            },
+            "auditar_modelo_csv": {
+                "csv": solicitud.csv,
+                "columna_objetivo": solicitud.columna_objetivo,
+                "columna_grupo": solicitud.columna_grupo,
+            },
+            "auditar_modelo_entrenado_csv": {},
+            "revisar_codigo_reproducible_csv": {},
+        }
+        return [
+            tarea.model_copy(update={"parametros": parametros_fijos[tarea.herramienta]})
+            for tarea in tareas
+        ]
 
     def replanificar(
         self,

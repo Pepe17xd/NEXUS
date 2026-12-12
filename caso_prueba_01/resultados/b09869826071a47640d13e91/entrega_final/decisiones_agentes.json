@@ -1,0 +1,178 @@
+[
+  {
+    "agente": "cientifico_datos",
+    "tarea_id": "tarea-interpretacion-objetivo-csv",
+    "herramienta": "interpretar_objetivo_csv",
+    "dependencias": [],
+    "intento_final": 1,
+    "estado": "completado",
+    "resumen": "Objetivo propuesto: nota_final; tipo: regresion.",
+    "metricas": {
+      "confianza_lexica": 1.0,
+      "filas": 500,
+      "columnas": 7,
+      "objetivo_identificado": true,
+      "segundos_ejecucion": 0.01716
+    },
+    "verificaciones": [
+      {
+        "tarea": "tarea-interpretacion-objetivo-csv",
+        "intento": 1,
+        "valido": true,
+        "motivo": "Resultado validado; los hallazgos incluyen evidencia y las métricas son finitas."
+      }
+    ],
+    "razon_replanificacion": null
+  },
+  {
+    "agente": "ingeniero_ml",
+    "tarea_id": "tarea-laboratorio-csv",
+    "herramienta": "ejecutar_laboratorio_csv",
+    "dependencias": [
+      "tarea-interpretacion-objetivo-csv"
+    ],
+    "intento_final": 1,
+    "estado": "completado",
+    "resumen": "Entrenamiento CSV completado: regresion; 5 candidatos con CV; seleccionado Regresión lineal. Las auditorías independientes están pendientes.",
+    "metricas": {
+      "filas": 500,
+      "filas_entrenamiento": 375,
+      "filas_prueba": 125,
+      "modelo": "Regresión lineal",
+      "tipo_problema": "regresion",
+      "semilla": 42,
+      "experimentos_completados": 5,
+      "f1_macro": null,
+      "accuracy": null,
+      "mae": 1.7755594727822135,
+      "rmse": 2.279987004136934,
+      "r2": 0.54828174344827,
+      "brecha_score": 0.048852941263831995,
+      "modelo_sha256": "68c020fc1a53d0f7a0fffcd9d9bdf70192cb036d6bf7e0c598e2e146def0eede",
+      "modelo_joblib_sha256": "8503aee68ad217fe00908d4e0f0c7e6e3caac1294e44aabc9e5b104233129c53",
+      "segundos_ejecucion": 0.650303
+    },
+    "verificaciones": [
+      {
+        "tarea": "tarea-laboratorio-csv",
+        "intento": 1,
+        "valido": true,
+        "motivo": "Resultado validado; los hallazgos incluyen evidencia y las métricas son finitas."
+      }
+    ],
+    "razon_replanificacion": null
+  },
+  {
+    "agente": "bug_hunter",
+    "tarea_id": "tarea-bug-hunter-laboratorio-csv",
+    "herramienta": "auditar_csv_laboratorio",
+    "dependencias": [
+      "tarea-laboratorio-csv"
+    ],
+    "intento_final": 1,
+    "estado": "completado",
+    "resumen": "Bug Hunter auditó el CSV sin modificarlo: 3 hallazgos con evidencia.",
+    "metricas": {
+      "filas": 500,
+      "columnas": 7,
+      "hallazgos": 3,
+      "segundos_ejecucion": 0.088966
+    },
+    "verificaciones": [
+      {
+        "tarea": "tarea-bug-hunter-laboratorio-csv",
+        "intento": 1,
+        "valido": true,
+        "motivo": "Resultado validado; los hallazgos incluyen evidencia y las métricas son finitas."
+      }
+    ],
+    "razon_replanificacion": null
+  },
+  {
+    "agente": "adversarial_agent",
+    "tarea_id": "tarea-adversarial-laboratorio-csv",
+    "herramienta": "auditar_modelo_csv",
+    "dependencias": [
+      "tarea-laboratorio-csv"
+    ],
+    "intento_final": 1,
+    "estado": "completado",
+    "resumen": "Auditoría adversarial completada: 0 hallazgos con evidencia; modelo evaluado=True.",
+    "metricas": {
+      "filas": 500,
+      "columnas": 7,
+      "objetivo_declarado": "nota_final",
+      "grupo_declarado": "",
+      "brecha_observada": null,
+      "modelo_evaluado": true,
+      "brecha_generalizacion": 0.048852941263831995,
+      "score_entrenamiento": 0.597134684712102,
+      "score_prueba": 0.54828174344827,
+      "filas_entrenamiento": 375,
+      "filas_prueba": 125,
+      "hallazgos": 0,
+      "caida_score_perturbacion": 0.0029451621915380644,
+      "segundos_ejecucion": 0.096629
+    },
+    "verificaciones": [
+      {
+        "tarea": "tarea-adversarial-laboratorio-csv",
+        "intento": 1,
+        "valido": true,
+        "motivo": "Resultado validado; los hallazgos incluyen evidencia y las métricas son finitas."
+      }
+    ],
+    "razon_replanificacion": null
+  },
+  {
+    "agente": "evaluador_modelos",
+    "tarea_id": "tarea-evaluador-independiente-csv",
+    "herramienta": "auditar_modelo_entrenado_csv",
+    "dependencias": [
+      "tarea-laboratorio-csv"
+    ],
+    "intento_final": 1,
+    "estado": "completado",
+    "resumen": "CV, holdout, pipeline, configuración y metadatos del reproducidor coinciden independientemente.",
+    "metricas": {
+      "filas_recalculadas": 125,
+      "metricas_coincidentes": true,
+      "artefactos_integros": true,
+      "segundos_ejecucion": 0.495543
+    },
+    "verificaciones": [
+      {
+        "tarea": "tarea-evaluador-independiente-csv",
+        "intento": 1,
+        "valido": true,
+        "motivo": "Resultado validado; los hallazgos incluyen evidencia y las métricas son finitas."
+      }
+    ],
+    "razon_replanificacion": null
+  },
+  {
+    "agente": "revisor_codigo",
+    "tarea_id": "tarea-revision-codigo-generado",
+    "herramienta": "revisar_codigo_reproducible_csv",
+    "dependencias": [
+      "tarea-laboratorio-csv"
+    ],
+    "intento_final": 1,
+    "estado": "completado",
+    "resumen": "El código reproducible pasó la inspección AST de permisos e importaciones.",
+    "metricas": {
+      "lineas_codigo": 284,
+      "aprobado_ast": true,
+      "segundos_ejecucion": 0.013247
+    },
+    "verificaciones": [
+      {
+        "tarea": "tarea-revision-codigo-generado",
+        "intento": 1,
+        "valido": true,
+        "motivo": "Resultado validado; los hallazgos incluyen evidencia y las métricas son finitas."
+      }
+    ],
+    "razon_replanificacion": null
+  }
+]

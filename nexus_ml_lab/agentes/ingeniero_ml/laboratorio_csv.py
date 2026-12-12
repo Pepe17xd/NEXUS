@@ -22,13 +22,15 @@ import threadpoolctl
 from scipy import sparse
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import (
+    ExtraTreesClassifier,
+    ExtraTreesRegressor,
     GradientBoostingClassifier,
     GradientBoostingRegressor,
     RandomForestClassifier,
     RandomForestRegressor,
 )
 from sklearn.impute import SimpleImputer
-from sklearn.linear_model import LinearRegression, LogisticRegression
+from sklearn.linear_model import Lasso, LinearRegression, LogisticRegression, Ridge
 from sklearn.metrics import (
     accuracy_score,
     confusion_matrix,
@@ -277,6 +279,48 @@ def _preparar_variables(
     )
 
 
+def _detectar_dependencia_particion(
+    datos: pd.DataFrame,
+    objetivo: str,
+    columna_grupo: str | None,
+    columna_tiempo: str | None,
+) -> list[str]:
+    """Detecta casos donde una partición aleatoria podría inflar la evaluación."""
+    for declarada in (columna_grupo, columna_tiempo):
+        if declarada is not None and declarada not in datos.columns:
+            raise ValueError(f"La columna de partición declarada {declarada!r} no existe en el CSV.")
+        if declarada == objetivo:
+            raise ValueError("La columna objetivo no puede actuar como grupo ni como índice temporal.")
+    if columna_grupo is not None and columna_tiempo is not None:
+        return [
+            "Se declararon simultáneamente grupos y tiempo; esta versión no implementa una partición combinada segura."
+        ]
+    motivos: list[str] = []
+    if columna_tiempo is not None:
+        motivos.append(f"Se declaró la columna temporal {columna_tiempo!r}.")
+    tokens_tiempo = {"date", "fecha", "time", "timestamp", "datetime", "instante"}
+    tokens_grupo = {
+        "account", "cliente", "customer", "device", "dispositivo", "grupo", "group", "household",
+        "paciente", "patient", "session", "sesion", "subject", "sujeto", "user", "usuario",
+    }
+    for columna in datos.columns:
+        nombre = str(columna)
+        if nombre == objetivo:
+            continue
+        normalizado = nombre.casefold().replace("-", "_").replace(" ", "_")
+        partes = set(normalizado.split("_"))
+        if nombre == columna_tiempo or pd.api.types.is_datetime64_any_dtype(datos[nombre]):
+            motivos.append(f"La columna {nombre!r} parece temporal; una partición aleatoria no conserva cronología.")
+        elif partes.intersection(tokens_tiempo):
+            motivos.append(f"El nombre de la columna {nombre!r} sugiere tiempo; confirme --columna-tiempo.")
+        es_grupo_de_entidad = partes.intersection(tokens_grupo) and datos[nombre].nunique(dropna=True) < len(datos)
+        if nombre == columna_grupo and es_grupo_de_entidad:
+            motivos.append(f"La columna de grupo declarada {nombre!r} contiene entidades repetidas.")
+        elif nombre != columna_grupo and es_grupo_de_entidad:
+            motivos.append(f"La columna {nombre!r} contiene grupos repetidos; confirme --columna-grupo.")
+    return list(dict.fromkeys(motivos))
+
+
 def _crear_pipeline(estimador: Any, numericas: list[str], categoricas: list[str]) -> Pipeline:
     transformadores: list[tuple[str, Pipeline, list[str]]] = []
     if numericas:
@@ -332,12 +376,31 @@ def _candidatos(
                     ),
                 ]
             )
+        else:
+            candidatos.append(
+                ("Gradient Boosting", GradientBoostingRegressor(n_estimators=30, max_depth=1, random_state=semilla))
+            )
         if filas <= 2_000 and dimensiones_aprox <= 128:
             candidatos.append(("MLP", MLPRegressor(hidden_layer_sizes=(32,), max_iter=250, random_state=semilla)))
+        candidatos.extend(
+            [
+                ("Ridge alpha=1", Ridge(alpha=1.0)),
+                ("Lasso alpha=0.05", Lasso(alpha=0.05, max_iter=3000, random_state=semilla)),
+                (
+                    "Extra Trees",
+                    ExtraTreesRegressor(n_estimators=80, max_depth=10, n_jobs=1, random_state=semilla),
+                ),
+                ("Ridge alpha=10", Ridge(alpha=10.0)),
+                ("Lasso alpha=0.01", Lasso(alpha=0.01, max_iter=3000, random_state=semilla)),
+            ]
+        )
     else:
         candidatos = [
             ("Regresión logística", LogisticRegression(max_iter=500, class_weight="balanced", random_state=semilla)),
-            ("Árbol de decisión", DecisionTreeClassifier(max_depth=8, class_weight="balanced", random_state=semilla)),
+            (
+                "Árbol de decisión",
+                DecisionTreeClassifier(max_depth=8, class_weight="balanced", random_state=semilla),
+            ),
             (
                 "Random Forest",
                 RandomForestClassifier(
@@ -355,8 +418,32 @@ def _candidatos(
                     ),
                 ]
             )
+        else:
+            candidatos.append(
+                ("Gradient Boosting", GradientBoostingClassifier(n_estimators=30, max_depth=1, random_state=semilla))
+            )
         if filas <= 2_000 and dimensiones_aprox <= 128:
             candidatos.append(("MLP", MLPClassifier(hidden_layer_sizes=(32,), max_iter=250, random_state=semilla)))
+        candidatos.extend(
+            [
+                (
+                    "Extra Trees",
+                    ExtraTreesClassifier(
+                        n_estimators=80, max_depth=10, n_jobs=1, class_weight="balanced", random_state=semilla
+                    ),
+                ),
+                (
+                    "Árbol profundidad=4",
+                    DecisionTreeClassifier(max_depth=4, class_weight="balanced", random_state=semilla),
+                ),
+                (
+                    "Random Forest 140 árboles",
+                    RandomForestClassifier(
+                        n_estimators=140, max_depth=10, n_jobs=1, class_weight="balanced", random_state=semilla
+                    ),
+                ),
+            ]
+        )
     return candidatos[:presupuesto]
 
 
@@ -418,7 +505,7 @@ def _estado_estimador(estimador: Any) -> dict[str, Any]:
     """Exporta atributos de las clases sklearn permitidas; nunca serializa objetos ejecutables."""
     nombre = type(estimador).__name__
     estado: dict[str, Any] = {"clase": nombre, "parametros": _json_seguro(estimador.get_params(deep=False))}
-    if isinstance(estimador, (LogisticRegression, LinearRegression)):
+    if isinstance(estimador, (LogisticRegression, LinearRegression, Ridge, Lasso)):
         estado.update(
             {
                 "coeficientes": _json_seguro(estimador.coef_),
@@ -429,7 +516,10 @@ def _estado_estimador(estimador: Any) -> dict[str, Any]:
     elif isinstance(estimador, (DecisionTreeClassifier, DecisionTreeRegressor)):
         estado["arbol"] = _estado_arbol(estimador)
         estado["clases"] = _json_seguro(getattr(estimador, "classes_", []))
-    elif isinstance(estimador, (RandomForestClassifier, RandomForestRegressor)):
+    elif isinstance(
+        estimador,
+        (RandomForestClassifier, RandomForestRegressor, ExtraTreesClassifier, ExtraTreesRegressor),
+    ):
         estado["arboles"] = [_estado_arbol(arbol) for arbol in estimador.estimators_]
         estado["clases"] = _json_seguro(getattr(estimador, "classes_", []))
     elif isinstance(estimador, (GradientBoostingClassifier, GradientBoostingRegressor)):
@@ -688,6 +778,15 @@ def _generar_informe_markdown(reporte: dict[str, Any]) -> str:
         lineas.append("No se ejecutaron candidatos.")
     if reporte.get("grafico_comparacion"):
         lineas.append(f"\nGráfico comparativo: `{_texto_markdown(reporte['grafico_comparacion'])}`.")
+    benchmark = reporte.get("benchmark_convencional")
+    if benchmark:
+        lineas.extend(["", "## Referencia convencional Scikit-learn", ""])
+        lineas.append(
+            f"Baseline: {_texto_markdown(benchmark.get('baseline'))}; "
+            f"CV: {_texto_markdown(benchmark.get('metricas_cv_baseline'))}; "
+            f"holdout: {_texto_markdown(benchmark.get('metricas_holdout_baseline'))}."
+        )
+        lineas.append(_texto_markdown(benchmark.get("comparacion", "")))
     seleccionado = reporte.get("modelo_seleccionado")
     lineas.extend(["", "## Comparación y modelo seleccionado", ""])
     if seleccionado:
@@ -716,6 +815,13 @@ def _generar_informe_markdown(reporte: dict[str, Any]) -> str:
             lineas.append(f"\nBrecha train/test de score: {_texto_markdown(generalizacion.get('brecha_score'))}.")
     else:
         lineas.append("No hay métricas de evaluación porque no se entrenó un modelo.")
+    avisos = reporte.get("advertencias_ajuste_final", [])
+    if avisos:
+        lineas.extend(["", "## Advertencias de ajuste", ""])
+        for aviso in avisos:
+            lineas.append(
+                f"- {_texto_markdown(aviso.get('tipo'))}: {_texto_markdown(aviso.get('detalle'))}"
+            )
     lineas.extend(["", "## Auditorías independientes", ""])
     auditorias = reporte.get("auditorias") or {}
     if not auditorias:
@@ -857,6 +963,7 @@ def ejecutar_laboratorio_csv(
     contexto: ContextoLaboratorioCSV,
     confirmar_problema: TipoProblema | None = None,
     columna_grupo: str | None = None,
+    columna_tiempo: str | None = None,
     presupuesto_experimentos: int = 5,
     semilla: int = 42,
 ) -> ResultadoAgente:
@@ -900,7 +1007,7 @@ def ejecutar_laboratorio_csv(
             "La evaluación es un holdout aleatorio; no sustituye una validación temporal o causal.",
             "La auditoría adversarial separa ruido gaussiano (sigma basado en train) y extremos univariados "
             "(mediana ± 10 IQR de train); sus umbrales son heurísticos sobre caída absoluta de score.",
-            "modelo.json contiene estado JSON de datos; NEXUS aún no carga ni predice desde ese formato.",
+            "La inferencia carga únicamente el joblib generado por NEXUS tras validar auditorías y hashes.",
         ],
     }
     autor_confirmacion = "El usuario"
@@ -927,6 +1034,7 @@ def ejecutar_laboratorio_csv(
         "semilla": semilla,
         "presupuesto_experimentos": presupuesto_experimentos,
         "presupuesto_segundos": configuracion.max_segundos,
+        "max_agentes_concurrentes": configuracion.max_agentes_concurrentes,
         "limite_hilos_numericos": 1,
         "maximo_filas": MAX_FILAS_MODELO,
         "maximo_categorias_por_variable": MAX_CATEGORIAS,
@@ -976,6 +1084,25 @@ def ejecutar_laboratorio_csv(
         raise ValueError("La regresión requiere una columna objetivo numérica.")
     if tipo != TipoProblema.REGRESION and clases > MAX_CLASES:
         raise ValueError(f"La clasificación está limitada a {MAX_CLASES} clases.")
+
+    riesgos_particion = _detectar_dependencia_particion(datos, columna_objetivo, columna_grupo, columna_tiempo)
+    if riesgos_particion:
+        reporte["estado"] = "requiere_particion_especial"
+        reporte["particion_bloqueada"] = riesgos_particion
+        reporte["limitaciones"].extend(riesgos_particion)
+        _guardar_informe(directorio_experimento, reporte)
+        return ResultadoAgente(
+            agente="ingeniero_ml",
+            estado=EstadoResultado.SIN_EVIDENCIA,
+            resumen=(
+                "No se entrenó: se detectó posible dependencia temporal o por grupos y la validación "
+                "aleatoria no sería segura para este caso."
+            ),
+            evidencias=[
+                Evidencia(fuente="perfil de columnas", extracto="; ".join(riesgos_particion)[:1200])
+            ],
+            metricas={"entrenamiento_realizado": False, "requiere_particion_especial": True},
+        )
 
     x, y, numericas_iniciales, categoricas_iniciales, duplicados, filas_invalidas = _preparar_variables(
         datos, columna_objetivo, columna_grupo
@@ -1038,6 +1165,7 @@ def ejecutar_laboratorio_csv(
         "filas_duplicadas_excluidas": duplicados,
         "predictores_numericos": numericas,
         "predictores_categoricos": categoricas,
+        "orden_predictores": list(x_train.columns),
         "columnas_constantes_excluidas": constantes,
         "columnas_identificadoras_excluidas": identificadores,
         "columnas_fuga_excluidas_en_train": fugas,
@@ -1081,8 +1209,8 @@ def ejecutar_laboratorio_csv(
             inicio = time.monotonic()
             pipeline = _crear_pipeline(estimador, numericas, categoricas)
             try:
-                with warnings.catch_warnings():
-                    warnings.simplefilter("ignore", category=UserWarning)
+                with warnings.catch_warnings(record=True) as avisos:
+                    warnings.simplefilter("always")
                     puntuaciones = cross_val_score(
                         pipeline,
                         x_train,
@@ -1105,6 +1233,10 @@ def ejecutar_laboratorio_csv(
                         "metricas_cv": {"media": media, "desviacion": desviacion, "puntuacion": puntuacion},
                         "segundos": round(time.monotonic() - inicio, 4),
                         "parametros": _json_seguro(estimador.get_params(deep=False)),
+                        "advertencias": [
+                            {"tipo": type(aviso.message).__name__, "detalle": str(aviso.message)[:300]}
+                            for aviso in avisos
+                        ],
                     }
                 )
             except Exception as error:
@@ -1132,9 +1264,26 @@ def ejecutar_laboratorio_csv(
     mejor_nombre = str(ganador["modelo"])
     estimador_ganador = next(modelo for nombre, modelo in candidatos if nombre == mejor_nombre)
     modelo_final = _crear_pipeline(estimador_ganador, numericas, categoricas)
-    with threadpool_limits(limits=1):
-        modelo_final.fit(x_train, y_train)
-        metricas_holdout = _evaluar_holdout(modelo_final, x_test, y_test, tipo)
+    with warnings.catch_warnings(record=True) as avisos_ajuste_final:
+        warnings.simplefilter("always")
+        with threadpool_limits(limits=1):
+            modelo_final.fit(x_train, y_train)
+            metricas_holdout = _evaluar_holdout(modelo_final, x_test, y_test, tipo)
+    nombre_baseline = "Regresión lineal" if tipo == TipoProblema.REGRESION else "Regresión logística"
+    baseline_experimento = next((item for item in elegibles if item.get("modelo") == nombre_baseline), None)
+    if baseline_experimento is None:
+        raise RuntimeError("El catálogo no produjo el baseline convencional requerido para el benchmark.")
+    baseline_estimador = next(
+        estimador for nombre, estimador in candidatos if nombre == baseline_experimento["modelo"]
+    )
+    inicio_baseline = time.monotonic()
+    modelo_baseline = _crear_pipeline(baseline_estimador, numericas, categoricas)
+    with warnings.catch_warnings(record=True) as avisos_baseline:
+        warnings.simplefilter("always")
+        with threadpool_limits(limits=1):
+            modelo_baseline.fit(x_train, y_train)
+            metricas_baseline = _evaluar_holdout(modelo_baseline, x_test, y_test, tipo)
+    segundos_baseline_holdout = round(time.monotonic() - inicio_baseline, 4)
     cv = ganador["metricas_cv"]
     generalizacion = evaluar_generalizacion(modelo_final, x_train, y_train, x_test, y_test)
     sesion = contexto.requerir_sesion(ruta_declarada, columna_objetivo, columna_grupo)
@@ -1161,6 +1310,27 @@ def ejecutar_laboratorio_csv(
         **metricas_cv,
         "generalizacion": generalizacion,
     }
+    reporte["benchmark_convencional"] = {
+        "referencia": "Pipeline Scikit-learn lineal estándar con idénticos train, folds, preprocesamiento y holdout.",
+        "baseline": baseline_experimento["modelo"],
+        "metricas_cv_baseline": baseline_experimento["metricas_cv"],
+        "metricas_holdout_baseline": metricas_baseline,
+        "segundos_cv_baseline": baseline_experimento.get("segundos"),
+        "segundos_ajuste_holdout_baseline": segundos_baseline_holdout,
+        "seleccion": "El baseline se midió como referencia después de fijar el ganador por CV; no selecciona modelos.",
+        "comparacion": (
+            "Mismas filas y métricas; el tiempo del laboratorio también incluye selección, auditorías "
+            "y publicación."
+        ),
+        "advertencias_ajuste": [
+            {"tipo": type(aviso.message).__name__, "detalle": str(aviso.message)[:300]}
+            for aviso in avisos_baseline
+        ],
+    }
+    reporte["advertencias_ajuste_final"] = [
+        {"tipo": type(aviso.message).__name__, "detalle": str(aviso.message)[:300]}
+        for aviso in avisos_ajuste_final
+    ]
     modelo_estado = {
         "formato": "nexus-modelo-tabular-json-v1",
         "no_ejecutable": True,
@@ -1283,6 +1453,7 @@ def herramienta_laboratorio_csv(
             contexto=contexto,
             confirmar_problema=tipo,
             columna_grupo=parametros.get("columna_grupo"),
+            columna_tiempo=parametros.get("columna_tiempo"),
             presupuesto_experimentos=int(parametros.get("presupuesto_experimentos", 5)),
             semilla=int(parametros.get("semilla", 42)),
         )

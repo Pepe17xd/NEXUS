@@ -42,13 +42,13 @@ class NexusMLLab:
             contexto_laboratorio.proveedor_llm = self.proveedor_llm
         supervisor = (
             PlanificadorNemotron(self.proveedor_llm, ejecutor, self.configuracion.max_tareas)
-            if self.proveedor_llm is not None and not solicitud.modo_autonomo
+            if self.proveedor_llm is not None
             else None
         )
         grafo = construir_grafo(
             self.configuracion,
             registro,
-            proveedor_llm=self.proveedor_llm if not solicitud.modo_autonomo else None,
+            proveedor_llm=self.proveedor_llm,
             ejecutor_existente=ejecutor,
             supervisor_existente=supervisor,
         )

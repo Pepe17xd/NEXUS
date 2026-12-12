@@ -21,6 +21,10 @@ _CLASES_PERMITIDAS = {
     "KNeighborsRegressor",
     "MLPClassifier",
     "MLPRegressor",
+    "Ridge",
+    "Lasso",
+    "ExtraTreesClassifier",
+    "ExtraTreesRegressor",
 }
 
 
@@ -77,13 +81,15 @@ import pandas as pd
 import threadpoolctl
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import (
+    ExtraTreesClassifier,
+    ExtraTreesRegressor,
     GradientBoostingClassifier,
     GradientBoostingRegressor,
     RandomForestClassifier,
     RandomForestRegressor,
 )
 from sklearn.impute import SimpleImputer
-from sklearn.linear_model import LinearRegression, LogisticRegression
+from sklearn.linear_model import Lasso, LinearRegression, LogisticRegression, Ridge
 from sklearn.metrics import (
     accuracy_score,
     confusion_matrix,
@@ -116,6 +122,10 @@ ESTIMADORES: dict[str, Any] = {
     "KNeighborsRegressor": KNeighborsRegressor,
     "MLPClassifier": MLPClassifier,
     "MLPRegressor": MLPRegressor,
+    "Ridge": Ridge,
+    "Lasso": Lasso,
+    "ExtraTreesClassifier": ExtraTreesClassifier,
+    "ExtraTreesRegressor": ExtraTreesRegressor,
 }
 
 
@@ -138,7 +148,10 @@ def _pipeline(clase: str, parametros: dict[str, Any]) -> Pipeline:
 
 def main() -> None:
     """Verifica el CSV, repite CV y holdout y emite métricas JSON."""
-    raiz = Path(__file__).resolve().parents[2]
+    raices = [padre for padre in Path(__file__).resolve().parents if (padre / ".nexus_ml_lab").is_dir()]
+    if not raices:
+        raise ValueError("No se encontró la raíz NEXUS con su directorio local de experimentos.")
+    raiz = raices[0]
     parser = argparse.ArgumentParser(description="Reproduce el experimento NEXUS ML LAB")
     parser.add_argument("--csv", type=Path, default=raiz / METADATOS["nombre_csv"])
     argumentos = parser.parse_args()

@@ -1,0 +1,335 @@
+{
+  "estado": "completado",
+  "evaluacion_independiente": "aprobada",
+  "auditorias": {
+    "bug_hunter": {
+      "agente": "bug_hunter",
+      "hallazgos": [
+        {
+          "codigo": "DATOS_AUSENTES",
+          "severidad": "baja",
+          "titulo": "Valores ausentes en horas_estudio",
+          "detalle": "15 de 500 (3.0%) valores son nulos.",
+          "evidencias": [
+            {
+              "fuente": "DataFrame",
+              "linea_inicio": null,
+              "linea_fin": null,
+              "extracto": "columna=horas_estudio, ausentes=15/500"
+            }
+          ]
+        },
+        {
+          "codigo": "DATOS_AUSENTES",
+          "severidad": "baja",
+          "titulo": "Valores ausentes en asistencia",
+          "detalle": "15 de 500 (3.0%) valores son nulos.",
+          "evidencias": [
+            {
+              "fuente": "DataFrame",
+              "linea_inicio": null,
+              "linea_fin": null,
+              "extracto": "columna=asistencia, ausentes=15/500"
+            }
+          ]
+        },
+        {
+          "codigo": "DATOS_AUSENTES",
+          "severidad": "baja",
+          "titulo": "Valores ausentes en horas_sueno",
+          "detalle": "15 de 500 (3.0%) valores son nulos.",
+          "evidencias": [
+            {
+              "fuente": "DataFrame",
+              "linea_inicio": null,
+              "linea_fin": null,
+              "extracto": "columna=horas_sueno, ausentes=15/500"
+            }
+          ]
+        }
+      ]
+    },
+    "adversarial_agent": {
+      "agente": "adversarial_agent",
+      "hallazgos": [],
+      "metricas": {
+        "filas": 500,
+        "columnas": 7,
+        "objetivo_declarado": "nota_final",
+        "grupo_declarado": "",
+        "brecha_observada": null,
+        "modelo_evaluado": true,
+        "brecha_generalizacion": 0.048852941263831995,
+        "score_entrenamiento": 0.597134684712102,
+        "score_prueba": 0.54828174344827,
+        "filas_entrenamiento": 375,
+        "filas_prueba": 125,
+        "hallazgos": 0,
+        "caida_score_perturbacion": 0.0029451621915380644
+      },
+      "generalizacion": {
+        "score_entrenamiento": 0.597134684712102,
+        "score_prueba": 0.54828174344827,
+        "brecha_score": 0.048852941263831995,
+        "filas_entrenamiento": 375,
+        "filas_prueba": 125
+      },
+      "robustez_perturbacion": {
+        "tipo_perturbacion": "ruido_gaussiano_aditivo",
+        "metrica_score": "r2",
+        "score_base": 0.54828174344827,
+        "score_perturbado": 0.5453365812567319,
+        "caida_score": 0.0029451621915380644,
+        "intensidad_ruido_std": 0.05,
+        "columnas_numericas": 4,
+        "columnas_perturbadas": [
+          {
+            "columna": "horas_estudio",
+            "desviacion_std_train": 2.5774909019657506,
+            "sigma_ruido": 0.12887454509828752
+          },
+          {
+            "columna": "asistencia",
+            "desviacion_std_train": 14.868093479784513,
+            "sigma_ruido": 0.7434046739892257
+          },
+          {
+            "columna": "nota_previa",
+            "desviacion_std_train": 3.745243800994655,
+            "sigma_ruido": 0.18726219004973277
+          },
+          {
+            "columna": "horas_sueno",
+            "desviacion_std_train": 1.4377182105131836,
+            "sigma_ruido": 0.07188591052565918
+          }
+        ],
+        "observaciones": 125,
+        "umbral_hallazgo": 0.1,
+        "umbral_severidad_alta": 0.25,
+        "interpretacion_umbral": "caida_menor_que_umbral_informativo",
+        "calibracion_perturbacion": "desviación estándar de train"
+      },
+      "sensibilidad_valores_extremos": {
+        "tipo_perturbacion": "inyeccion_univariada_valores_extremos",
+        "metrica_score": "r2",
+        "score_base": 0.54828174344827,
+        "score_extremos": 0.47433470220740426,
+        "caida_score": 0.07394704124086571,
+        "columna_peor_caso": "nota_previa",
+        "direccion_peor_caso": "inferior",
+        "resultados_por_columna": [
+          {
+            "columna": "horas_estudio",
+            "direccion": "inferior",
+            "score_base": 0.54828174344827,
+            "score_perturbado": 0.5247047191792946,
+            "caida_score": 0.023577024268975344,
+            "mediana_train": 5.5,
+            "iqr_train": 4.6,
+            "valor_extremo": -40.5
+          },
+          {
+            "columna": "horas_estudio",
+            "direccion": "superior",
+            "score_base": 0.54828174344827,
+            "score_perturbado": 0.4947601443284305,
+            "caida_score": 0.05352159911983945,
+            "mediana_train": 5.5,
+            "iqr_train": 4.6,
+            "valor_extremo": 51.5
+          },
+          {
+            "columna": "asistencia",
+            "direccion": "inferior",
+            "score_base": 0.54828174344827,
+            "score_perturbado": 0.5150227254539856,
+            "caida_score": 0.03325901799428432,
+            "mediana_train": 73.5,
+            "iqr_train": 26.625,
+            "valor_extremo": -192.75
+          },
+          {
+            "columna": "asistencia",
+            "direccion": "superior",
+            "score_base": 0.54828174344827,
+            "score_perturbado": 0.551377830291081,
+            "caida_score": -0.003096086842811041,
+            "mediana_train": 73.5,
+            "iqr_train": 26.625,
+            "valor_extremo": 339.75
+          },
+          {
+            "columna": "nota_previa",
+            "direccion": "inferior",
+            "score_base": 0.54828174344827,
+            "score_perturbado": 0.47433470220740426,
+            "caida_score": 0.07394704124086571,
+            "mediana_train": 11.3,
+            "iqr_train": 6.5,
+            "valor_extremo": -53.7
+          },
+          {
+            "columna": "nota_previa",
+            "direccion": "superior",
+            "score_base": 0.54828174344827,
+            "score_perturbado": 0.517489252900678,
+            "caida_score": 0.030792490547591922,
+            "mediana_train": 11.3,
+            "iqr_train": 6.5,
+            "valor_extremo": 76.3
+          },
+          {
+            "columna": "horas_sueno",
+            "direccion": "inferior",
+            "score_base": 0.54828174344827,
+            "score_perturbado": 0.543955779323408,
+            "caida_score": 0.00432596412486197,
+            "mediana_train": 6.55,
+            "iqr_train": 2.6000000000000005,
+            "valor_extremo": -19.450000000000006
+          },
+          {
+            "columna": "horas_sueno",
+            "direccion": "superior",
+            "score_base": 0.54828174344827,
+            "score_perturbado": 0.5503142352117854,
+            "caida_score": -0.002032491763515387,
+            "mediana_train": 6.55,
+            "iqr_train": 2.6000000000000005,
+            "valor_extremo": 32.550000000000004
+          }
+        ],
+        "columnas_evaluadas": 4,
+        "direcciones_probadas": [
+          "inferior",
+          "superior"
+        ],
+        "filas_alteradas_por_columna": 7,
+        "fraccion_holdout": 0.05,
+        "multiplicador_iqr": 10.0,
+        "umbral_hallazgo": 0.1,
+        "umbral_severidad_alta": 0.25,
+        "interpretacion_umbral": "caida_menor_que_umbral_informativo"
+      }
+    },
+    "revisor_codigo": {
+      "agente": "revisor_codigo",
+      "estado": "aprobado",
+      "metodo": "AST estático; no ejecuta el script",
+      "hallazgos": []
+    },
+    "evaluador_modelos": {
+      "agente": "evaluador_modelos",
+      "estado": "aprobado",
+      "metricas_recalculadas": {
+        "mae": 1.7755594727822135,
+        "mse": 5.198340739033312,
+        "rmse": 2.279987004136934,
+        "r2": 0.54828174344827
+      },
+      "metricas_registradas": {
+        "mae": 1.7755594727822135,
+        "mse": 5.198340739033312,
+        "rmse": 2.279987004136934,
+        "r2": 0.54828174344827
+      },
+      "hallazgos": [],
+      "evidencia_separacion": "holdout antes de selección y CV; transformaciones ajustadas dentro de Pipeline",
+      "integridad_artefactos": {
+        "modelo.json": true,
+        "modelo.joblib": true,
+        "reproducir.py": true,
+        "requirements.txt": true
+      },
+      "evaluacion_seleccion_cv": {
+        "métrica": "neg_mean_absolute_error",
+        "candidatos_recalculados": [
+          {
+            "modelo": "Regresión lineal",
+            "media_recalculada": -1.4985878064474554,
+            "desviacion_recalculada": 0.058641837904089056,
+            "advertencias": []
+          },
+          {
+            "modelo": "Árbol de decisión",
+            "media_recalculada": -2.1485144313104843,
+            "desviacion_recalculada": 0.09722004128346609,
+            "advertencias": []
+          },
+          {
+            "modelo": "Random Forest",
+            "media_recalculada": -1.6789054429865,
+            "desviacion_recalculada": 0.04008995397343271,
+            "advertencias": []
+          },
+          {
+            "modelo": "KNN",
+            "media_recalculada": -1.850541720317603,
+            "desviacion_recalculada": 0.030032677169158202,
+            "advertencias": []
+          },
+          {
+            "modelo": "Gradient Boosting",
+            "media_recalculada": -1.6513826439511072,
+            "desviacion_recalculada": 0.06749695144867197,
+            "advertencias": []
+          }
+        ],
+        "ganador_recalculado": "Regresión lineal",
+        "segundos": 0.481999,
+        "presupuesto_segundos": 60.0
+      },
+      "validacion_ajuste_train": true,
+      "metadatos_reproduccion_coinciden": true,
+      "limitaciones_auditoria": [
+        "modelo.joblib no se deserializa para evitar ejecutar pickle; se verifica su hash y se contrasta el estado data-only con el pipeline en memoria."
+      ],
+      "disjuncion_indices_train_holdout": true
+    }
+  },
+  "hallazgos": [
+    {
+      "codigo": "DATOS_AUSENTES",
+      "severidad": "baja",
+      "titulo": "Valores ausentes en horas_estudio",
+      "detalle": "15 de 500 (3.0%) valores son nulos.",
+      "evidencias": [
+        {
+          "fuente": "DataFrame",
+          "linea_inicio": null,
+          "linea_fin": null,
+          "extracto": "columna=horas_estudio, ausentes=15/500"
+        }
+      ]
+    },
+    {
+      "codigo": "DATOS_AUSENTES",
+      "severidad": "baja",
+      "titulo": "Valores ausentes en asistencia",
+      "detalle": "15 de 500 (3.0%) valores son nulos.",
+      "evidencias": [
+        {
+          "fuente": "DataFrame",
+          "linea_inicio": null,
+          "linea_fin": null,
+          "extracto": "columna=asistencia, ausentes=15/500"
+        }
+      ]
+    },
+    {
+      "codigo": "DATOS_AUSENTES",
+      "severidad": "baja",
+      "titulo": "Valores ausentes en horas_sueno",
+      "detalle": "15 de 500 (3.0%) valores son nulos.",
+      "evidencias": [
+        {
+          "fuente": "DataFrame",
+          "linea_inicio": null,
+          "linea_fin": null,
+          "extracto": "columna=horas_sueno, ausentes=15/500"
+        }
+      ]
+    }
+  ]
+}

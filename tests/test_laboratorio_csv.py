@@ -340,3 +340,33 @@ def test_filas_duplicadas_se_excluyen_solo_de_la_copia_de_trabajo(
     assert reporte["conjunto_datos"]["duplicados"] == 1
     assert reporte["preprocesamiento"]["filas_duplicadas_excluidas"] == 1
     assert (tmp_path / "datos.csv").read_bytes() == original
+
+
+@pytest.mark.parametrize("tipo_dependencia", ["temporal", "grupo"])
+def test_dependencias_temporales_o_de_grupo_no_usan_holdout_aleatorio(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    tipo_dependencia: str,
+) -> None:
+    generador = np.random.default_rng(902)
+    filas = 120
+    datos = pd.DataFrame(
+        {
+            "senal": generador.normal(size=filas),
+            "objetivo": np.tile([0, 1], filas // 2),
+        }
+    )
+    if tipo_dependencia == "temporal":
+        datos["fecha_registro"] = pd.date_range("2024-01-01", periods=filas, freq="D").astype(str)
+    else:
+        datos["usuario_id"] = np.repeat(np.arange(filas // 4), 4)
+    datos.to_csv(tmp_path / "datos.csv", index=False)
+
+    assert _ejecutar(tmp_path, "--columna-objetivo", "objetivo", "--presupuesto-experimentos", "1") == 0
+    capsys.readouterr()
+    carpeta, reporte = _reporte_reciente(tmp_path)
+
+    assert reporte["estado"] == "requiere_particion_especial"
+    assert reporte["particion_bloqueada"]
+    assert not (carpeta / "modelo.joblib").exists()
+    assert not (tmp_path / "resultados").exists()

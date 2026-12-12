@@ -6,6 +6,7 @@ import ast
 import hashlib
 import json
 import time
+import warnings
 from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -16,13 +17,15 @@ from sklearn.base import BaseEstimator
 from sklearn.compose import ColumnTransformer
 from sklearn.dummy import DummyClassifier, DummyRegressor
 from sklearn.ensemble import (
+    ExtraTreesClassifier,
+    ExtraTreesRegressor,
     GradientBoostingClassifier,
     GradientBoostingRegressor,
     RandomForestClassifier,
     RandomForestRegressor,
 )
 from sklearn.impute import SimpleImputer
-from sklearn.linear_model import LinearRegression, LogisticRegression
+from sklearn.linear_model import Lasso, LinearRegression, LogisticRegression, Ridge
 from sklearn.metrics import (
     accuracy_score,
     confusion_matrix,
@@ -56,10 +59,14 @@ _ESTIMADORES_EVALUACION: dict[str, type[BaseEstimator]] = {
     for clase in (
         LinearRegression,
         LogisticRegression,
+        Ridge,
+        Lasso,
         DecisionTreeClassifier,
         DecisionTreeRegressor,
         RandomForestClassifier,
         RandomForestRegressor,
+        ExtraTreesClassifier,
+        ExtraTreesRegressor,
         GradientBoostingClassifier,
         GradientBoostingRegressor,
         KNeighborsClassifier,
@@ -273,22 +280,29 @@ def _validar_seleccion_cv_independiente(
                     "antes de completar candidatos."
                 )
                 break
+            avisos: list[dict[str, str]] = []
             try:
-                pipeline = _crear_pipeline_independiente(
-                    str(experimento.get("clase_estimador")),
-                    dict(experimento.get("parametros") or {}),
-                    numericas,
-                    categoricas,
-                )
-                puntuaciones = cross_val_score(
-                    pipeline,
-                    x_train,
-                    y_train,
-                    cv=pliegues,
-                    scoring=puntuacion,
-                    n_jobs=1,
-                    error_score="raise",
-                )
+                with warnings.catch_warnings(record=True) as capturados:
+                    warnings.simplefilter("always")
+                    pipeline = _crear_pipeline_independiente(
+                        str(experimento.get("clase_estimador")),
+                        dict(experimento.get("parametros") or {}),
+                        numericas,
+                        categoricas,
+                    )
+                    puntuaciones = cross_val_score(
+                        pipeline,
+                        x_train,
+                        y_train,
+                        cv=pliegues,
+                        scoring=puntuacion,
+                        n_jobs=1,
+                        error_score="raise",
+                    )
+                    avisos = [
+                        {"tipo": type(aviso.message).__name__, "detalle": str(aviso.message)[:300]}
+                        for aviso in capturados
+                    ]
             except Exception as error:
                 discrepancias.append(f"No se pudo repetir CV de {nombre}: {type(error).__name__}.")
                 continue
@@ -309,7 +323,14 @@ def _validar_seleccion_cv_independiente(
                 discrepancias.append(f"La desviación CV de {nombre} difiere al recalcularla independientemente.")
             if metricas_registradas.get("puntuacion") != puntuacion:
                 discrepancias.append(f"La métrica CV declarada para {nombre} no corresponde al tipo de problema.")
-            resultados_cv.append({"modelo": nombre, "media_recalculada": media, "desviacion_recalculada": desviacion})
+            resultados_cv.append(
+                {
+                    "modelo": nombre,
+                    "media_recalculada": media,
+                    "desviacion_recalculada": desviacion,
+                    "advertencias": avisos,
+                }
+            )
     if len(resultados_cv) != len(experimentos):
         discrepancias.append("No todos los candidatos completaron la validación cruzada independiente.")
     ganador = max(resultados_cv, key=lambda item: item["media_recalculada"], default=None)
@@ -659,7 +680,7 @@ def herramienta_auditoria_independiente_csv(
             ),
             Evidencia(
                 fuente="validación cruzada repetida por evaluador independiente",
-                extracto=json.dumps(cv_independiente, ensure_ascii=False, sort_keys=True)[:1800],
+                extracto=json.dumps(cv_independiente, ensure_ascii=False, sort_keys=True)[:1200],
             ),
         ]
         hallazgos: list[Hallazgo] = []

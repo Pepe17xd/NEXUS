@@ -342,6 +342,89 @@ def test_grafo_supervisado_guarda_evidencia_resumen_y_aviso_externo(tmp_path: Pa
     assert '"valido": true' in contexto_informe
 
 
+def test_proyecto_csv_nvidia_mock_planifica_delega_y_resume_con_contratos(tmp_path: Path) -> None:
+    import numpy as np
+    import pandas as pd
+
+    generador = np.random.default_rng(51)
+    x = generador.normal(size=120)
+    pd.DataFrame({"predictor": x, "target": 2 * x + generador.normal(size=120)}).to_csv(
+        tmp_path / "datos.csv", index=False
+    )
+    (tmp_path / "objetivo.txt").write_text("Predecir la variable target", encoding="utf-8")
+    definiciones = [
+        ("interpretar", "cientifico_datos", "interpretar_objetivo_csv", [], {
+            "csv": "CSV_USUARIO", "objetivo": "Predecir la variable target",
+            "columna_objetivo": None, "confirmar_problema": None,
+        }),
+        ("entrenar", "ingeniero_ml", "ejecutar_laboratorio_csv", ["interpretar"], {
+            "csv": "CSV_USUARIO", "columna_objetivo": None, "confirmar_problema": None,
+            "columna_grupo": None, "columna_tiempo": None,
+            "presupuesto_experimentos": 3, "semilla": 42,
+        }),
+        ("bug", "bug_hunter", "auditar_csv_laboratorio", ["entrenar"], {
+            "csv": "CSV_USUARIO", "columna_objetivo": None,
+        }),
+        ("adversarial", "adversarial_agent", "auditar_modelo_csv", ["entrenar"], {
+            "csv": "CSV_USUARIO", "columna_objetivo": None, "columna_grupo": None,
+        }),
+        ("evaluar", "evaluador_modelos", "auditar_modelo_entrenado_csv", ["entrenar"], {}),
+        ("revisar", "revisor_codigo", "revisar_codigo_reproducible_csv", ["entrenar"], {}),
+    ]
+    proveedor = ProveedorFalso(
+        respuesta_herramienta(
+            "proponer_plan",
+            {
+                "tareas": [
+                    {
+                        "id": identificador,
+                        "agente": agente,
+                        "herramienta": herramienta,
+                        "objetivo": f"Ejecuta {herramienta} en el flujo CSV.",
+                        "parametros": parametros,
+                        "dependencias": dependencias,
+                    }
+                    for identificador, agente, herramienta, dependencias, parametros in definiciones
+                ]
+            },
+        ),
+        respuesta_herramienta(
+            "proponer_objetivo_csv",
+            {
+                "columna_objetivo": "target",
+                "tipo_problema": "regresion",
+                "confianza": 0.99,
+                "razon": "La instrucción identifica la columna target.",
+            },
+        ),
+        RespuestaLLM(id="síntesis", modelo="nemotron-test", contenido="Las verificaciones finalizaron."),
+    )
+
+    informe = NexusMLLab(Configuracion(raiz=tmp_path), proveedor_llm=proveedor).ejecutar(
+        Solicitud(
+            objetivo="Predecir la variable target",
+            modo_autonomo=True,
+            csv="datos.csv",
+            presupuesto_experimentos=3,
+        )
+    )
+
+    assert informe.procesamiento_externo is True
+    assert len(proveedor.llamadas) == 3
+    assert {tarea.herramienta for tarea in informe.tareas} == {
+        "interpretar_objetivo_csv",
+        "ejecutar_laboratorio_csv",
+        "auditar_csv_laboratorio",
+        "auditar_modelo_csv",
+        "auditar_modelo_entrenado_csv",
+        "revisar_codigo_reproducible_csv",
+    }
+    assert informe.verificacion["resultados_validos"] == 6
+    assert informe.resumen_supervisor == "Las verificaciones finalizaron."
+    entrega = tmp_path / str(informe.verificacion["directorio_resultados"])
+    assert (entrega / "modelo_final.joblib").is_file()
+
+
 def test_dependencia_fallida_se_omite_y_se_envia_verificacion_al_informe(tmp_path: Path) -> None:
     proveedor = ProveedorFalso(
         respuesta_herramienta(

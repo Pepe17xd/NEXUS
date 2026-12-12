@@ -9,6 +9,7 @@ import resource
 import shutil
 import sys
 import time
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -187,6 +188,30 @@ def finalizar_entrega_csv(
     if not solicitud.modo_autonomo or sesion is None or sesion.modelo is None or not solicitud.csv:
         return None
     reporte = sesion.reporte
+    requeridas = set(reporte.get("auditorias_requeridas", []))
+    auditorias = reporte.get("auditorias", {})
+    if (
+        reporte.get("estado") != "completado"
+        or not requeridas.issubset(auditorias)
+        or auditorias.get("evaluador_modelos", {}).get("estado") != "aprobado"
+        or auditorias.get("revisor_codigo", {}).get("estado") != "aprobado"
+    ):
+        return None
+    identidad = {
+        "motor": "nexus-csv-engine-v1",
+        "dataset_sha256": reporte.get("identificador_dataset_sha256"),
+        "objetivo": solicitud.objetivo.strip(),
+        "columna_objetivo": (reporte.get("objetivo") or {}).get("columna_objetivo"),
+        "tipo_problema": (reporte.get("objetivo") or {}).get("tipo_confirmado"),
+        "semilla": solicitud.semilla,
+        "presupuesto_experimentos": solicitud.presupuesto_experimentos,
+    }
+    id_proyecto = hashlib.sha256(
+        json.dumps(identidad, ensure_ascii=False, sort_keys=True).encode("utf-8")
+    ).hexdigest()[:24]
+    reporte["id_proyecto"] = id_proyecto
+    reporte["id_ejecucion"] = informe.id_ejecucion
+    reporte["configuracion_experimento"]["id_proyecto"] = id_proyecto
     grafico = crear_grafico_comparativo(sesion.directorio_experimento, reporte)
     if grafico:
         reporte["grafico_comparacion"] = grafico
@@ -245,6 +270,7 @@ def finalizar_entrega_csv(
     _escribir_json_privado(
         sesion.directorio_experimento / "configuracion_experimento.json",
         {
+            "id_proyecto": id_proyecto,
             "id_experimento": informe.id_ejecucion,
             "objetivo_usuario": solicitud.objetivo,
             "decision_objetivo": reporte.get("decision_supervisor"),
@@ -288,22 +314,39 @@ def finalizar_entrega_csv(
     )
     _guardar_informe(sesion.directorio_experimento, reporte)
     ruta_csv = configuracion.ruta_confinada(solicitud.csv)
-    destino = ruta_csv.parent / "resultados" / informe.id_ejecucion
+    destino = ruta_csv.parent / "resultados" / id_proyecto / "entrega_final"
     try:
         destino.relative_to(configuracion.raiz)
     except ValueError as error:
         raise PermissionError("La carpeta de resultados debe permanecer dentro del proyecto.") from error
-    publicados = _publicar_archivos(sesion.directorio_experimento, destino, configuracion.raiz)
-    destino_absoluto = destino.resolve(strict=True)
-    publicados.extend(["README_resultados.md", "manifiesto_sha256.json"])
+    if destino.exists() or destino.is_symlink():
+        raise FileExistsError("La entrega oficial ya existe; no se sobrescribirá.")
+    staging = destino.parent / f".staging-{informe.id_ejecucion}-{uuid.uuid4().hex}"
+    if destino.parent.is_symlink():
+        raise PermissionError("El directorio de resultados no puede ser un enlace simbólico.")
+    publicados = _publicar_archivos(sesion.directorio_experimento, staging, configuracion.raiz)
+    destino_absoluto = staging.resolve(strict=True)
+    publicados.extend(
+        [
+            "README_resultados.md",
+            "informe_final.md",
+            "auditoria_final.json",
+            "metricas.json",
+            "configuracion.json",
+            "modelo_final.joblib",
+            "predecir.py",
+            "README.md",
+            "manifiesto_sha256.json",
+        ]
+    )
     reporte["publicacion"] = {
-        "directorio": str(destino_absoluto.relative_to(configuracion.raiz)),
+        "directorio": str(destino.relative_to(configuracion.raiz)),
         "archivos": publicados,
     }
     _guardar_informe(sesion.directorio_experimento, reporte)
     leerme = (
         "# Entrega de proyecto NEXUS ML LAB\n\n"
-        f"Experimento: `{informe.id_ejecucion}`.\n\n"
+        f"Proyecto: `{id_proyecto}`. Ejecución: `{informe.id_ejecucion}`.\n\n"
         "El informe, la configuración, las métricas, la auditoría, las decisiones de agentes, "
         "el código reproducible y el gráfico se generaron desde ejecuciones reales.\n\n"
         "`modelo.json` es un estado data-only. `modelo.joblib` contiene el pipeline ajustado y es "
@@ -316,8 +359,56 @@ def finalizar_entrega_csv(
     _escribir_texto_entrega(destino_absoluto / "README_resultados.md", leerme)
     for nombre in ("informe_csv.json", "informe_csv.md"):
         _copiar_reemplazando_privado(sesion.directorio_experimento / nombre, destino_absoluto / nombre)
+    _copiar_nuevo(destino_absoluto / "informe_csv.md", destino_absoluto / "informe_final.md")
+    _copiar_nuevo(destino_absoluto / "auditoria.json", destino_absoluto / "auditoria_final.json")
+    _copiar_nuevo(destino_absoluto / "configuracion_experimento.json", destino_absoluto / "configuracion.json")
+    _copiar_nuevo(destino_absoluto / "modelo.joblib", destino_absoluto / "modelo_final.joblib")
+    _escribir_json_privado(
+        destino_absoluto / "metricas.json",
+        {
+            "modelo_seleccionado": reporte.get("modelo_seleccionado"),
+            "validacion_cruzada": [
+                {
+                    "modelo": elemento.get("modelo"),
+                    "estado": elemento.get("estado"),
+                    "metricas_cv": elemento.get("metricas_cv"),
+                    "segundos": elemento.get("segundos"),
+                }
+                for elemento in reporte.get("experimentos", [])
+            ],
+            "metricas_holdout": reporte.get("metricas_holdout"),
+            "benchmark_convencional": reporte.get("benchmark_convencional"),
+        },
+    )
+    _crear_script_prediccion(destino_absoluto / "predecir.py")
+    _escribir_texto_entrega(
+        destino_absoluto / "README.md",
+        "# Entrega oficial NEXUS ML LAB\n\n"
+        f"Proyecto `{id_proyecto}`, ejecución `{informe.id_ejecucion}`. "
+        "Las auditorías independientes aprobaron esta entrega.\n\n"
+        "`modelo_final.joblib` solo debe cargarse si el manifiesto SHA-256 de esta entrega coincide. "
+        "Joblib puede ejecutar código al deserializar; no sustituya el archivo por un modelo de terceros.\n\n"
+        "Para inferencia, coloque el CSV dentro del proyecto y ejecute:\n\n"
+        "```sh\npython predecir.py --csv nuevo.csv --salida predicciones.csv\n```\n\n"
+        "El pipeline acepta faltantes y categorías no observadas, valida tipos y columnas requeridas, "
+        "ignora columnas adicionales y no sobrescribe resultados existentes.\n\n"
+        "Para reproducir el entrenamiento, ejecute `python reproducir.py --csv ruta/al/dataset.csv`.\n",
+    )
     _escribir_json_privado(destino_absoluto / "manifiesto_sha256.json", crear_manifiesto_sha256(destino_absoluto))
-    return destino_absoluto
+    # El cambio de nombre del directorio es la única operación que hace visible la entrega completa.
+    bloqueo = destino.parent / ".publicacion.lock"
+    descriptor = os.open(bloqueo, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    os.close(descriptor)
+    try:
+        if destino.exists() or destino.is_symlink():
+            raise FileExistsError("La entrega oficial ya existe; no se sobrescribirá.")
+        os.rename(destino_absoluto, destino)
+    except Exception:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
+    finally:
+        bloqueo.unlink(missing_ok=True)
+    return destino.resolve(strict=True)
 
 
 def _copiar_reemplazando_privado(fuente: Path, destino: Path) -> None:
@@ -340,3 +431,41 @@ def _escribir_texto_entrega(ruta: Path, contenido: str) -> None:
     descriptor = os.open(ruta, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600)
     with os.fdopen(descriptor, "w", encoding="utf-8") as archivo:
         archivo.write(contenido)
+
+
+def _copiar_nuevo(fuente: Path, destino: Path) -> None:
+    """Copia un artefacto con nombre de contrato sin reemplazar archivos existentes."""
+    descriptor = os.open(destino, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    with fuente.open("rb") as lectura, os.fdopen(descriptor, "wb") as escritura:
+        shutil.copyfileobj(lectura, escritura)
+        escritura.flush()
+        os.fsync(escritura.fileno())
+
+
+def _crear_script_prediccion(ruta: Path) -> None:
+    """Crea un lanzador sin lógica ejecutable derivada de texto del LLM o del dataset."""
+    _escribir_texto_entrega(
+        ruta,
+        '''"""Lanzador de inferencia para una entrega NEXUS ML LAB verificada."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+directorio = Path(__file__).resolve().parent
+raices = [padre for padre in directorio.parents if (padre / ".nexus_ml_lab").is_dir()]
+if not raices:
+    raise SystemExit("No se encontró la raíz NEXUS con su directorio de experimentos local.")
+raiz = raices[0]
+sys.path.insert(0, str(raiz))
+from nexus_ml_lab.cli import main
+
+raise SystemExit(main([
+    "predecir-csv",
+    "--raiz", str(raiz),
+    "--artefactos", str(directorio),
+    *sys.argv[1:],
+]))
+''',
+    )

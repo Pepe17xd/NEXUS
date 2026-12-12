@@ -8,6 +8,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from .agentes.ingeniero_ml.prediccion_csv import predecir_csv
 from .agentes.orquestador import NexusMLLab
 from .catalogo import AGENTES
 from .configuracion import Configuracion
@@ -81,6 +82,14 @@ def crear_parser() -> argparse.ArgumentParser:
         default=30.0,
         help="Tiempo cooperativo máximo para entrenar y auditar (1 a 300 segundos).",
     )
+    laboratorio.add_argument(
+        "--max-agentes-concurrentes",
+        type=int,
+        choices=range(1, 5),
+        default=2,
+        metavar="1..4",
+        help="Máximo de tareas independientes del grafo que se ejecutan a la vez.",
+    )
 
     proyecto_csv = comandos.add_parser(
         "proyecto-csv",
@@ -118,6 +127,23 @@ def crear_parser() -> argparse.ArgumentParser:
         default=30.0,
         help="Tiempo cooperativo máximo para el flujo (1 a 300 segundos).",
     )
+    proyecto_csv.add_argument(
+        "--max-agentes-concurrentes",
+        type=int,
+        choices=range(1, 5),
+        default=2,
+        metavar="1..4",
+        help="Máximo de tareas independientes del grafo que se ejecutan a la vez.",
+    )
+
+    predecir = comandos.add_parser(
+        "predecir-csv",
+        help="Genera predicciones desde una entrega NEXUS íntegra y un CSV nuevo.",
+    )
+    predecir.add_argument("--raiz", type=Path, default=Path.cwd(), help="Raíz del proyecto permitido.")
+    predecir.add_argument("--csv", required=True, help="CSV nuevo dentro del proyecto.")
+    predecir.add_argument("--artefactos", required=True, help="Directorio de entrega NEXUS bajo resultados/.")
+    predecir.add_argument("--salida", required=True, help="CSV de predicciones nuevo dentro del proyecto.")
 
     agentes = comandos.add_parser("agentes", help="Muestra los perfiles y el estado de sus capacidades.")
     agentes.add_argument("--solo-funcionales", action="store_true", help="Oculta perfiles aún no habilitados.")
@@ -149,6 +175,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         objetivo = "Ejecuta el laboratorio CSV completo de Machine Learning"
     elif argumentos.comando == "proyecto-csv":
         objetivo = "Desarrolla un proyecto de Machine Learning a partir de una instrucción y un CSV"
+    elif argumentos.comando == "predecir-csv":
+        objetivo = "Genera predicciones mediante una entrega verificada de NEXUS ML LAB"
 
     try:
         presupuesto_segundos = getattr(argumentos, "presupuesto_segundos", 30.0)
@@ -157,7 +185,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         semilla = getattr(argumentos, "semilla", 42)
         if not 0 <= semilla <= 2**31 - 1:
             raise ValueError("--semilla debe estar entre 0 y 2^31-1.")
-        configuracion = Configuracion(raiz=argumentos.raiz, max_segundos=presupuesto_segundos)
+        configuracion = Configuracion(
+            raiz=argumentos.raiz,
+            max_segundos=presupuesto_segundos,
+            max_agentes_concurrentes=getattr(argumentos, "max_agentes_concurrentes", 2),
+        )
+        if argumentos.comando == "predecir-csv":
+            resultado_prediccion = predecir_csv(
+                configuracion,
+                directorio_entrega=argumentos.artefactos,
+                csv=argumentos.csv,
+                salida=argumentos.salida,
+            )
+            print(json.dumps(resultado_prediccion, ensure_ascii=False, indent=2))
+            return 0
         if argumentos.comando == "proyecto-csv":
             ruta_instruccion = configuracion.ruta_confinada(argumentos.instruccion)
             objetivo = ruta_instruccion.read_text(encoding="utf-8").strip()

@@ -17,6 +17,10 @@ from nexus_ml_lab.cli import main
 from nexus_ml_lab.llm.contratos import DefinicionHerramienta, MensajeLLM, RespuestaLLM
 
 
+def _entrega_final(raiz: Path) -> Path:
+    return next((raiz / "resultados").glob("*/entrega_final"))
+
+
 def test_inferencia_objetivo_es_explicable_y_se_detiene_si_es_ambigua() -> None:
     generador = np.random.default_rng(112)
     señal = generador.normal(size=100)
@@ -159,7 +163,7 @@ def test_proyecto_csv_ejecuta_agentes_audita_y_publica_reproduccion(tmp_path: Pa
     assert resultado["verificacion"]["concurrencia_maxima"] == 2
     assert resultado["procesamiento_externo"] is False
 
-    carpeta_resultados = next((tmp_path / "resultados").iterdir())
+    carpeta_resultados = _entrega_final(tmp_path)
     esperados = {
         "modelo.joblib",
         "modelo.json",
@@ -174,8 +178,16 @@ def test_proyecto_csv_ejecuta_agentes_audita_y_publica_reproduccion(tmp_path: Pa
         "comparacion_modelos.png",
         "README_resultados.md",
         "manifiesto_sha256.json",
+        "modelo_final.joblib",
+        "predecir.py",
+        "informe_final.md",
+        "auditoria_final.json",
+        "metricas.json",
+        "configuracion.json",
+        "README.md",
     }
     assert esperados.issubset({ruta.name for ruta in carpeta_resultados.iterdir()})
+    assert len(list((tmp_path / "resultados").iterdir())) == 1
     reporte = json.loads((carpeta_resultados / "informe_csv.json").read_text(encoding="utf-8"))
     assert reporte["decision_supervisor"]["columna_objetivo"] == "calificacion_final"
     assert reporte["objetivo"]["tipo_confirmado"] == "regresion"
@@ -219,6 +231,52 @@ def test_proyecto_csv_ejecuta_agentes_audita_y_publica_reproduccion(tmp_path: Pa
             metricas_reproducidas["metricas_holdout"][metrica], reporte["metricas_holdout"][metrica], atol=1e-10
         )
 
+    datos_nuevos = pd.read_csv(tmp_path / "datos.csv").drop(columns=["calificacion_final"]).head(12)
+    datos_nuevos = datos_nuevos[["turno", "nota_previa", "horas_practica"]]
+    datos_nuevos["columna_extra"] = "se ignora"
+    datos_nuevos.to_csv(tmp_path / "datos_nuevos.csv", index=False)
+    codigo_prediccion = main(
+        [
+            "predecir-csv",
+            "--raiz",
+            str(tmp_path),
+            "--artefactos",
+            str(carpeta_resultados),
+            "--csv",
+            "datos_nuevos.csv",
+            "--salida",
+            "predicciones.csv",
+        ]
+    )
+    prediccion = capsys.readouterr()
+    assert codigo_prediccion == 0, prediccion.err
+    resultado_prediccion = json.loads(prediccion.out)
+    assert resultado_prediccion["filas_predichas"] == 12
+    assert "columna_extra" in resultado_prediccion["columnas_adicionales_ignoradas"]
+    archivo_predicciones = pd.read_csv(tmp_path / "predicciones.csv")
+    assert list(archivo_predicciones.columns) == ["fila", "prediccion"]
+    assert len(archivo_predicciones) == 12
+
+    with (carpeta_resultados / "modelo.joblib").open("ab") as modelo_alterado:
+        modelo_alterado.write(b"modificado")
+    codigo_rechazado = main(
+        [
+            "predecir-csv",
+            "--raiz",
+            str(tmp_path),
+            "--artefactos",
+            str(carpeta_resultados),
+            "--csv",
+            "datos_nuevos.csv",
+            "--salida",
+            "predicciones_no_validas.csv",
+        ]
+    )
+    rechazo = capsys.readouterr()
+    assert codigo_rechazado == 2
+    assert "integridad de la entrega falló" in rechazo.err
+    assert not (tmp_path / "predicciones_no_validas.csv").exists()
+
 
 def test_regresion_no_lineal_con_nulos_extremos_y_fuga_se_audita_independientemente(
     tmp_path: Path,
@@ -251,7 +309,7 @@ def test_regresion_no_lineal_con_nulos_extremos_y_fuga_se_audita_independienteme
     )
     salida = capsys.readouterr()
     assert codigo == 0, salida.err
-    carpeta = next((tmp_path / "resultados").iterdir())
+    carpeta = _entrega_final(tmp_path)
     reporte = json.loads((carpeta / "informe_csv.json").read_text(encoding="utf-8"))
     assert reporte["objetivo"]["tipo_confirmado"] == "regresion"
     assert "copia_respuesta" in reporte["preprocesamiento"]["columnas_fuga_excluidas_en_train"]
@@ -297,7 +355,7 @@ def test_clasificacion_desbalanceada_con_nulos_y_fuga_se_evalua_con_f1_macro(
     )
     salida = capsys.readouterr()
     assert codigo == 0, salida.err
-    carpeta = next((tmp_path / "resultados").iterdir())
+    carpeta = _entrega_final(tmp_path)
     reporte = json.loads((carpeta / "informe_csv.json").read_text(encoding="utf-8"))
     assert reporte["objetivo"]["tipo_confirmado"] == "clasificacion_binaria"
     assert "copia_aprobado" in reporte["preprocesamiento"]["columnas_fuga_excluidas_en_train"]
@@ -335,7 +393,7 @@ def test_clasificacion_multiclase_recalcula_cv_holdout_y_auc_ovr(tmp_path: Path,
         {
             "senal": clase + generador.normal(scale=0.2, size=filas),
             "ruido": generador.normal(size=filas),
-            "grupo": np.array(["a", "b", "c"])[clase],
+            "categoria": np.array(["a", "b", "c"])[clase],
             "resultado": np.array(["rojo", "verde", "azul"])[clase],
         }
     )
@@ -359,13 +417,155 @@ def test_clasificacion_multiclase_recalcula_cv_holdout_y_auc_ovr(tmp_path: Path,
     )
     salida = capsys.readouterr()
     assert codigo == 0, salida.err
-    carpeta = next((tmp_path / "resultados").iterdir())
+    carpeta = _entrega_final(tmp_path)
     reporte = json.loads((carpeta / "informe_csv.json").read_text(encoding="utf-8"))
     assert reporte["objetivo"]["tipo_confirmado"] == "clasificacion_multiclase"
     assert "roc_auc_ovr_macro" in reporte["metricas_holdout"]
     assert reporte["auditorias"]["evaluador_modelos"]["estado"] == "aprobado"
     assert reporte["auditorias"]["evaluador_modelos"]["evaluacion_seleccion_cv"]["métrica"] == "f1_macro"
     assert verificar_manifiesto_sha256(carpeta)["valido"] is True
+
+
+def test_catalogo_regresion_incluye_regularizacion_y_extra_trees_verificados(
+    tmp_path: Path,
+    capsys,
+) -> None:
+    generador = np.random.default_rng(818)
+    predictor = generador.uniform(-2.0, 2.0, 120)
+    objetivo = predictor**2 + generador.normal(scale=0.2, size=len(predictor))
+    pd.DataFrame({"predictor": predictor, "valor": objetivo}).to_csv(tmp_path / "datos.csv", index=False)
+    (tmp_path / "objetivo.txt").write_text("Predecir el valor continuo", encoding="utf-8")
+
+    codigo = main(
+        [
+            "proyecto-csv",
+            "--raiz",
+            str(tmp_path),
+            "--csv",
+            "datos.csv",
+            "--instruccion",
+            "objetivo.txt",
+            "--columna-objetivo",
+            "valor",
+            "--presupuesto-experimentos",
+            "9",
+        ]
+    )
+    salida = capsys.readouterr()
+    assert codigo == 0, salida.err
+    entrega = _entrega_final(tmp_path)
+    reporte = json.loads((entrega / "informe_csv.json").read_text(encoding="utf-8"))
+    candidatos = {elemento["clase_estimador"] for elemento in reporte["experimentos"]}
+    assert {"Ridge", "Lasso", "ExtraTreesRegressor"}.issubset(candidatos)
+    assert reporte["auditorias"]["evaluador_modelos"]["estado"] == "aprobado"
+    assert reporte["auditorias"]["revisor_codigo"]["estado"] == "aprobado"
+    assert reporte["benchmark_convencional"]["baseline"] == "Regresión lineal"
+    assert verificar_manifiesto_sha256(entrega)["valido"] is True
+    reproduccion = subprocess.run(
+        [sys.executable, "-I", str(entrega / "reproducir.py"), "--csv", str(tmp_path / "datos.csv")],
+        cwd=tmp_path,
+        env={
+            "PATH": os.environ.get("PATH", ""),
+            "PYTHONIOENCODING": "utf-8",
+            "PYTHONPATH": str(Path(__file__).resolve().parents[1]),
+        },
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert reproduccion.returncode == 0, reproduccion.stderr
+    salida_reproducida = json.loads(reproduccion.stdout)
+    assert salida_reproducida["modelo_seleccionado"] == reporte["modelo_seleccionado"]["nombre"]
+    assert np.isclose(
+        salida_reproducida["metricas_holdout"]["mae"],
+        reporte["metricas_holdout"]["mae"],
+        atol=1e-10,
+    )
+
+
+def test_inferencia_clasificacion_acepta_categoria_nueva_y_emite_probabilidades(
+    tmp_path: Path,
+    capsys,
+) -> None:
+    generador = np.random.default_rng(37)
+    senal = generador.normal(size=120)
+    datos = pd.DataFrame(
+        {
+            "senal": senal,
+            "modalidad": np.where(senal > 0, "presencial", "remota"),
+            "resultado": np.where(senal > 0, "aprobado", "no_aprobado"),
+        }
+    )
+    datos.to_csv(tmp_path / "datos.csv", index=False)
+    (tmp_path / "objetivo.txt").write_text("Predecir el resultado del estudiante", encoding="utf-8")
+    codigo_entrenamiento = main(
+        [
+            "proyecto-csv",
+            "--raiz",
+            str(tmp_path),
+            "--csv",
+            "datos.csv",
+            "--instruccion",
+            "objetivo.txt",
+            "--columna-objetivo",
+            "resultado",
+            "--presupuesto-experimentos",
+            "3",
+        ]
+    )
+    salida_entrenamiento = capsys.readouterr()
+    assert codigo_entrenamiento == 0, salida_entrenamiento.err
+    entrega = _entrega_final(tmp_path)
+    pd.DataFrame({"modalidad": ["híbrida", None], "senal": [0.3, -0.4]}).to_csv(
+        tmp_path / "nuevos.csv", index=False
+    )
+
+    prediccion = subprocess.run(
+        [
+            sys.executable,
+            str(entrega / "predecir.py"),
+            "--csv",
+            "nuevos.csv",
+            "--salida",
+            "clasificacion.csv",
+        ],
+        cwd=tmp_path,
+        env={
+            "PATH": os.environ.get("PATH", ""),
+            "PYTHONIOENCODING": "utf-8",
+            "PYTHONPATH": str(Path(__file__).resolve().parents[1]),
+        },
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert prediccion.returncode == 0, prediccion.stderr
+    resultado = json.loads(prediccion.stdout)
+    assert len(resultado["columnas_probabilidad"]) == 2
+    assert set(resultado["clases_por_columna_probabilidad"].values()) == {"aprobado", "no_aprobado"}
+    predicciones = pd.read_csv(tmp_path / "clasificacion.csv")
+    assert len(predicciones) == 2
+    assert {"probabilidad_clase_0", "probabilidad_clase_1"}.issubset(predicciones.columns)
+    bytes_anteriores = (tmp_path / "clasificacion.csv").read_bytes()
+    codigo_sobrescritura = main(
+        [
+            "predecir-csv",
+            "--raiz",
+            str(tmp_path),
+            "--artefactos",
+            str(entrega),
+            "--csv",
+            "nuevos.csv",
+            "--salida",
+            "clasificacion.csv",
+        ]
+    )
+    sobrescritura = capsys.readouterr()
+    assert codigo_sobrescritura == 2
+    assert "ya existe" in sobrescritura.err
+    assert (tmp_path / "clasificacion.csv").read_bytes() == bytes_anteriores
 
 
 def test_proyecto_csv_ambiguo_no_entrena_ni_publica(tmp_path: Path, capsys) -> None:

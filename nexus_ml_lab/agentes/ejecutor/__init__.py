@@ -86,6 +86,7 @@ class ParametrosLaboratorioCSV(BaseModel):
         pattern="^(clasificacion_binaria|clasificacion_multiclase|regresion)$",
     )
     columna_grupo: str | None = Field(default=None, max_length=200)
+    columna_tiempo: str | None = Field(default=None, max_length=200)
     presupuesto_experimentos: int = Field(default=5, ge=1, le=24)
     semilla: int = Field(default=42, ge=0, le=2**31 - 1)
 

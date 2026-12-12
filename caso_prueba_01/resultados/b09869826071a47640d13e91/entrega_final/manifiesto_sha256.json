@@ -1,0 +1,25 @@
+{
+  "formato": "nexus-manifiesto-sha256-v1",
+  "algoritmo": "sha256",
+  "archivos": {
+    "README.md": "ac956501b66144f63edc4435bdfd8e82d830d52dfa138bee62b1358d939f3a4f",
+    "README_resultados.md": "40f95538f9f88549dc83bf3d7f7d12b3578e227646232cd5cd461f15833ab01b",
+    "auditoria.json": "c127c360ba2ab2a7c01ffcaf7eafa0bcb993a4f045805e8bbc3595fb437bc08c",
+    "auditoria_final.json": "c127c360ba2ab2a7c01ffcaf7eafa0bcb993a4f045805e8bbc3595fb437bc08c",
+    "comparacion_modelos.png": "5e3857f9716e68db7ce5e0768f9753ccdaccab7d3a87d27620c6213fccb714c8",
+    "configuracion.json": "f1bda6cd69edba99ce95ebb3f12b8641377b377713774c893f16d2718f3d4e0b",
+    "configuracion_experimento.json": "f1bda6cd69edba99ce95ebb3f12b8641377b377713774c893f16d2718f3d4e0b",
+    "decisiones_agentes.json": "11a220c818023833dd252b7d11e61f78f622fdf2be44dfa4f217c50b3e62393b",
+    "informe_csv.json": "86010bd44d36c7387a3ec27d9715a28db2932ac626de555a15027127bf6b2c94",
+    "informe_csv.md": "b3077640d34402dc540af7ba3248c0793753fd33e3fac990be8063db29943e46",
+    "informe_final.md": "b3077640d34402dc540af7ba3248c0793753fd33e3fac990be8063db29943e46",
+    "metricas.json": "e45c8f48c19901b916708b879da1eb53814512057a2ed0ae07f33b38b986d046",
+    "modelo.joblib": "8503aee68ad217fe00908d4e0f0c7e6e3caac1294e44aabc9e5b104233129c53",
+    "modelo.json": "68c020fc1a53d0f7a0fffcd9d9bdf70192cb036d6bf7e0c598e2e146def0eede",
+    "modelo_final.joblib": "8503aee68ad217fe00908d4e0f0c7e6e3caac1294e44aabc9e5b104233129c53",
+    "predecir.py": "37432f94be671b2d78e1467a00e482dcf5b24bb4258d065cf065fe4ae554d362",
+    "reproducir.py": "358c9071862c74e4acb37769e9df920dbee81219cf6240e7fad9753651a8a624",
+    "requirements.txt": "b3d479e75e34727e77402c7a96442c1396a83ac8824a9f13728a3d1e2c6e8fbe",
+    "tiempos_ejecucion.json": "27a171601dba5f74f779ca9844b3f4182785339504cb907081bc0661ba91e5d6"
+  }
+}

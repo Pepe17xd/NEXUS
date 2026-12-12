@@ -1,0 +1,46 @@
+{
+  "inicio_monotonic": 1975.037186,
+  "duracion_total_segundos": 1.913093,
+  "duracion_grafo_segundos": 1.2683,
+  "concurrencia_maxima_observada": 2,
+  "concurrencia_configurada": 2,
+  "cpu_logicas_disponibles": 14,
+  "memoria_dataframe_bytes": 74391,
+  "rss_pico_proceso_mb": 270.762,
+  "alcance_rss": "Máximo residente del proceso desde su inicio; no es una medición aislada del experimento.",
+  "tareas": {
+    "tarea-interpretacion-objetivo-csv": 0.01716,
+    "tarea-laboratorio-csv": 0.650303,
+    "tarea-bug-hunter-laboratorio-csv": 0.088966,
+    "tarea-adversarial-laboratorio-csv": 0.096629,
+    "tarea-evaluador-independiente-csv": 0.495543,
+    "tarea-revision-codigo-generado": 0.013247
+  },
+  "modelos": [
+    {
+      "nombre": "Regresión lineal",
+      "estado": "completado",
+      "segundos": 0.1103
+    },
+    {
+      "nombre": "Árbol de decisión",
+      "estado": "completado",
+      "segundos": 0.0667
+    },
+    {
+      "nombre": "Random Forest",
+      "estado": "completado",
+      "segundos": 0.2729
+    },
+    {
+      "nombre": "KNN",
+      "estado": "completado",
+      "segundos": 0.0292
+    },
+    {
+      "nombre": "Gradient Boosting",
+      "estado": "completado",
+      "segundos": 0.0899
+    }
+  ]
+}

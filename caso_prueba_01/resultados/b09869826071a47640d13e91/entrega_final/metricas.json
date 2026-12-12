@@ -1,0 +1,105 @@
+{
+  "modelo_seleccionado": {
+    "nombre": "Regresión lineal",
+    "clase_estimador": "LinearRegression",
+    "parametros": {
+      "copy_X": true,
+      "fit_intercept": true,
+      "n_jobs": null,
+      "positive": false,
+      "tol": 1e-06
+    },
+    "criterio": "mayor puntuación media de validación cruzada en la partición train",
+    "ajuste_final": "entrenado en train; holdout reservado para evaluación"
+  },
+  "validacion_cruzada": [
+    {
+      "modelo": "Regresión lineal",
+      "estado": "completado",
+      "metricas_cv": {
+        "media": -1.4985878064474554,
+        "desviacion": 0.058641837904089056,
+        "puntuacion": "neg_mean_absolute_error"
+      },
+      "segundos": 0.1103
+    },
+    {
+      "modelo": "Árbol de decisión",
+      "estado": "completado",
+      "metricas_cv": {
+        "media": -2.1485144313104843,
+        "desviacion": 0.09722004128346609,
+        "puntuacion": "neg_mean_absolute_error"
+      },
+      "segundos": 0.0667
+    },
+    {
+      "modelo": "Random Forest",
+      "estado": "completado",
+      "metricas_cv": {
+        "media": -1.6789054429865,
+        "desviacion": 0.04008995397343271,
+        "puntuacion": "neg_mean_absolute_error"
+      },
+      "segundos": 0.2729
+    },
+    {
+      "modelo": "KNN",
+      "estado": "completado",
+      "metricas_cv": {
+        "media": -1.850541720317603,
+        "desviacion": 0.030032677169158202,
+        "puntuacion": "neg_mean_absolute_error"
+      },
+      "segundos": 0.0292
+    },
+    {
+      "modelo": "Gradient Boosting",
+      "estado": "completado",
+      "metricas_cv": {
+        "media": -1.6513826439511072,
+        "desviacion": 0.06749695144867197,
+        "puntuacion": "neg_mean_absolute_error"
+      },
+      "segundos": 0.0899
+    }
+  ],
+  "metricas_holdout": {
+    "mae": 1.7755594727822135,
+    "mse": 5.198340739033312,
+    "rmse": 2.279987004136934,
+    "r2": 0.54828174344827,
+    "filas_prueba": 125,
+    "mae_media_cv": 1.4985878064474554,
+    "variabilidad_mae_cv": 0.058641837904089056,
+    "generalizacion": {
+      "metrica_score": "r2",
+      "score_entrenamiento": 0.597134684712102,
+      "score_prueba": 0.54828174344827,
+      "brecha_score": 0.048852941263831995,
+      "filas_entrenamiento": 375,
+      "filas_prueba": 125
+    }
+  },
+  "benchmark_convencional": {
+    "referencia": "Pipeline Scikit-learn lineal estándar con idénticos train, folds, preprocesamiento y holdout.",
+    "baseline": "Regresión lineal",
+    "metricas_cv_baseline": {
+      "media": -1.4985878064474554,
+      "desviacion": 0.058641837904089056,
+      "puntuacion": "neg_mean_absolute_error"
+    },
+    "metricas_holdout_baseline": {
+      "mae": 1.7755594727822135,
+      "mse": 5.198340739033312,
+      "rmse": 2.279987004136934,
+      "r2": 0.54828174344827,
+      "filas_prueba": 125
+    },
+    "segundos_cv_baseline": 0.1103,
+    "segundos_ajuste_holdout_baseline": 0.0116,
+    "seleccion": "El baseline se midió como referencia después de fijar el ganador por CV; no selecciona modelos.",
+    "comparacion": "Mismas filas y métricas; el tiempo del laboratorio también incluye selección, auditorías y publicación.",
+    "advertencias_ajuste": []
+  }
+}
