@@ -50,7 +50,7 @@ El comando con Nemotron debe usarse solo tras autorizar el envío externo de la 
 
 ```bash
 .venv/bin/python -m nexus_ml_lab proyecto-csv --raiz . \
-  --csv datos/ejemplo.csv --instruccion datos/objetivo.txt --supervisor-nvidia
+  --csv ejemplos/clientes_demo.csv --instruccion ejemplos/objetivo_demo.txt --supervisor-nvidia
 ```
 
 ## Configuración
@@ -108,7 +108,7 @@ Una inferencia viva puede consumir cuota y comparte el prompt con NVIDIA. No use
 
 - Las solicitudes no streaming reintentan solo errores de conexión antes de establecer canal y estados transitorios seleccionados (429/5xx). No reintentan timeouts de lectura, autenticación, errores 4xx ni streams parciales. Streaming no reintenta. Un timeout después de que el proveedor procese un POST podría duplicar el costo, por eso no se repite automáticamente.
 - Streaming expone solamente deltas de texto. Las llamadas a herramientas se consumen en modalidad no streaming y pasan validación tipada.
-- No se conserva razonamiento privado del modelo. Se registran proveedor/modelo, duración, tokens disponibles, estado HTTP y número de tool calls; nunca prompt, cabeceras, parámetros de herramientas ni contenido de respuesta.
+- No se conserva razonamiento privado del modelo. Se registran proveedor/modelo, ID de ejecución, duración, estado HTTP y número de tool calls; el conteo de tokens se conserva bajo `uso_modelo` (`entrada`, `salida`, `total`) porque los campos genéricos `*_tokens` permanecen redactados como defensa ante secretos con nombres similares. Nunca se guardan prompts, cabeceras, parámetros de herramientas ni contenido de respuesta.
 - Los límites de tiempo de cada herramienta se comprueban antes y después de ejecutarla. El límite posterior es cooperativo: una función síncrona que exceda su tiempo se marca como fallida al terminar, pero no se interrumpe a mitad de ejecución. Los timeouts HTTP sí acotan cada solicitud remota.
 - La API alojada es una dependencia externa y no equivale a un motor LLM local. Nemotron publica pesos bajo [OpenMDW-1.1](https://openmdw.org/), pero este proyecto usa el endpoint alojado de NVIDIA.
 

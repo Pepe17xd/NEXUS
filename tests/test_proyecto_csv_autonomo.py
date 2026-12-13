@@ -358,8 +358,14 @@ def test_clasificacion_desbalanceada_con_nulos_y_fuga_se_evalua_con_f1_macro(
     carpeta = _entrega_final(tmp_path)
     reporte = json.loads((carpeta / "informe_csv.json").read_text(encoding="utf-8"))
     assert reporte["objetivo"]["tipo_confirmado"] == "clasificacion_binaria"
+    assert 0 <= reporte["metricas_holdout"]["pr_auc_macro"] <= 1
     assert "copia_aprobado" in reporte["preprocesamiento"]["columnas_fuga_excluidas_en_train"]
     assert reporte["auditorias"]["evaluador_modelos"]["estado"] == "aprobado"
+    assert np.isclose(
+        reporte["auditorias"]["evaluador_modelos"]["metricas_recalculadas"]["pr_auc_macro"],
+        reporte["metricas_holdout"]["pr_auc_macro"],
+        atol=1e-10,
+    )
     adversarial = reporte["auditorias"]["adversarial_agent"]
     assert adversarial["robustez_perturbacion"]["metrica_score"] == "f1_macro"
     assert adversarial["robustez_perturbacion"]["score_base"] is not None
@@ -381,6 +387,16 @@ def test_clasificacion_desbalanceada_con_nulos_y_fuga_se_evalua_con_f1_macro(
     assert np.isclose(
         resultados_reproducidos["metricas_holdout"]["f1_macro"],
         reporte["metricas_holdout"]["f1_macro"],
+        atol=1e-10,
+    )
+    assert np.isclose(
+        resultados_reproducidos["metricas_holdout"]["pr_auc_macro"],
+        reporte["metricas_holdout"]["pr_auc_macro"],
+        atol=1e-10,
+    )
+    assert np.isclose(
+        resultados_reproducidos["metricas_holdout"]["roc_auc"],
+        reporte["metricas_holdout"]["roc_auc"],
         atol=1e-10,
     )
 
@@ -421,6 +437,7 @@ def test_clasificacion_multiclase_recalcula_cv_holdout_y_auc_ovr(tmp_path: Path,
     reporte = json.loads((carpeta / "informe_csv.json").read_text(encoding="utf-8"))
     assert reporte["objetivo"]["tipo_confirmado"] == "clasificacion_multiclase"
     assert "roc_auc_ovr_macro" in reporte["metricas_holdout"]
+    assert "pr_auc_macro" in reporte["metricas_holdout"]
     assert reporte["auditorias"]["evaluador_modelos"]["estado"] == "aprobado"
     assert reporte["auditorias"]["evaluador_modelos"]["evaluacion_seleccion_cv"]["métrica"] == "f1_macro"
     assert verificar_manifiesto_sha256(carpeta)["valido"] is True

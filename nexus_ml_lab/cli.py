@@ -13,7 +13,7 @@ from .agentes.orquestador import NexusMLLab
 from .catalogo import AGENTES
 from .configuracion import Configuracion
 from .llm import ConfiguracionLLM, ProveedorNemotron
-from .modelos import InformeEjecucion, Solicitud
+from .modelos import EstadoResultado, InformeEjecucion, Solicitud
 from .seguridad import RegistroOperaciones, redactar
 
 
@@ -253,4 +253,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"Error de NEXUS ML LAB: {error}", file=sys.stderr)
         return 2
     _imprimir_informe(informe)
+    if argumentos.comando == "proyecto-csv" and argumentos.supervisor_nvidia and any(
+        resultado.agente == "planificador" and resultado.estado == EstadoResultado.ERROR
+        for resultado in informe.resultados
+    ):
+        print("La supervisión NVIDIA falló; no se utilizó el planificador offline.", file=sys.stderr)
+        return 3
     return 0

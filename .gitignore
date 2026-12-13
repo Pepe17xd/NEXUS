@@ -1,15 +1,88 @@
+# Entornos virtuales y paquetes construidos localmente
 .venv/
-__pycache__/
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.coverage
-htmlcov/
+venv/
+env/
 build/
 dist/
 *.egg-info/
-.nexus_ml_lab/
+
+# Claves y configuración privada; .env.example sí se versiona
 .env
 .env.*
 !.env.example
+.aws/
+*.pem
+*.key
+*.p12
+*.pfx
 
+# Archivos privados de la estación de trabajo
+.agents/
+.codex/
+.directory
+
+# Experimentos NEXUS, cachés, registros y salidas temporales
+.nexus_ml_lab/
+**/.nexus_ml_lab/
+resultados/
+**/resultados/
+logs/
+**/logs/
+*.log
+*.jsonl
+*.tmp
+*.temp
+*.bak
+*.swp
+*~
+tmp/
+temp/
+.tmp/
+cache/
+**/cache/
+
+# Casos de prueba locales y conjuntos de datos privados conocidos
+/caso_prueba_01/
+/caso_prueba_02/
+caso_prueba_01/
+caso_prueba_02/
+datos_locales/
+datasets_locales/
+datasets_privados/
+
+# Archivos de modelos y serializaciones entrenados localmente
+*.joblib
+*.pkl
+*.pickle
+*.pt
+*.pth
+*.onnx
+
+# Python, pruebas, tipos, lint y cobertura
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+htmlcov/
+pip-wheel-metadata/
+
+# Metadatos del sistema operativo
+.DS_Store
+Thumbs.db
+
+# Evidencias locales de ejecuciones y diagnóstico; conservarlas en el equipo,
+# no incluir datos/casos privados en el respaldo del repositorio.
+/documentacion/diagnostico_conectividad_nvidia.md
+/documentacion/diagnostico_plan_aislado_nemotron.md
+/documentacion/informe_ejecucion_nemotron_5af6a583.md
+/documentacion/informe_integracion_real_nemotron.md
+/documentacion/informe_prueba_real_nemotron_caso_02.md
+/documentacion/auditoria_cientifica_independiente.md
+/documentacion/auditoria_cientifica_independiente.py
+/documentacion/auditoria_cientifica_independiente.png
+/documentacion/auditoria_sha256_caso_prueba_01.json

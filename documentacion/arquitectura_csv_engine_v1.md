@@ -1,4 +1,4 @@
-# Arquitectura del CSV Engine v1.0
+# Arquitectura del CSV Engine — Beta 1.0
 
 ## Flujo de ejecución
 
@@ -25,6 +25,8 @@ flowchart LR
     A --> M[Entrega, reproducción e inferencia]
 ```
 
+La ruta CSV emplea seis roles de trabajo: Científico de datos, Ingeniero ML, Bug Hunter, Adversarial Agent, Evaluador de modelos y Revisor de código. Orquestador, Planificador, Ejecutor y Verificador forman el plano de control. Los 18 perfiles del catálogo indican disponibilidad de herramientas acotadas; no significan 18 especialistas autónomos completos ni que participen todos en este flujo.
+
 El LLM nunca recibe filas ni valores del CSV. Las respuestas de plan y objetivo se validan con Pydantic y después contra el registro de herramientas. El planificador no puede cambiar las rutas ni límites de usuario, agregar herramientas, leer archivos arbitrarios o ejecutar código. El proveedor real solo puede usarse por opt-in explícito; tests usan mocks.
 
 ## Datos y selección
@@ -39,7 +41,7 @@ El catálogo ordena baselines simples antes de candidatos más caros y depende d
 
 ## Dependencias temporales y por entidad
 
-El corte v1.0 detecta nombres/columnas temporales y algunos identificadores de entidad repetidos. Bloquea el ajuste, deja perfil y evidencia, y no entrega modelo porque hoy el entrenamiento tabular general usa partición aleatoria. Tampoco admite una estrategia simultánea temporal y agrupada. La extensión correcta debe añadir partición de grupos o cronológica tanto al entrenador como al generador reproducible, evaluador independiente y pruebas; hasta entonces el bloqueo es deliberado.
+La Beta 1.0 detecta nombres/columnas temporales y algunos identificadores de entidad repetidos. Bloquea el ajuste, deja perfil y evidencia, y no entrega modelo porque hoy el entrenamiento tabular general usa partición aleatoria. Tampoco admite una estrategia simultánea temporal y agrupada. La extensión correcta debe añadir partición de grupos o cronológica tanto al entrenador como al generador reproducible, evaluador independiente y pruebas; hasta entonces el bloqueo es deliberado.
 
 ## Benchmark
 

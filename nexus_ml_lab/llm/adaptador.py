@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import re
+import ssl
 import time
 from collections.abc import Callable, Iterator, Sequence
 from typing import Any, Protocol
@@ -25,21 +27,46 @@ class ErrorLLM(RuntimeError):
 class ErrorAutenticacionLLM(ErrorLLM):
     """La clave fue rechazada o no tiene acceso al modelo."""
 
+    def __init__(
+        self,
+        mensaje: str,
+        *,
+        codigo_http: int | None = None,
+        id_solicitud: str | None = None,
+        intentos: int = 1,
+    ) -> None:
+        self.codigo_http = codigo_http
+        self.id_solicitud = id_solicitud
+        self.intentos = intentos
+        super().__init__(mensaje)
+
 
 class ErrorHTTPModelo(ErrorLLM):
     """El servicio remoto respondió con un estado HTTP no recuperable."""
 
-    def __init__(self, estado: int) -> None:
+    def __init__(self, estado: int, *, id_solicitud: str | None = None, intentos: int = 1) -> None:
         self.estado = estado
+        self.id_solicitud = id_solicitud
+        self.intentos = intentos
         super().__init__(f"El servicio de inferencia respondió con HTTP {estado}.")
 
 
 class ErrorTiempoLLM(ErrorLLM):
     """La solicitud excedió el tiempo configurado."""
 
+    def __init__(self, mensaje: str, *, fase: str = "espera_respuesta", intentos: int = 1) -> None:
+        self.fase = fase
+        self.intentos = intentos
+        super().__init__(mensaje)
+
 
 class ErrorTransporteLLM(ErrorLLM):
     """No se pudo establecer comunicación con el servicio configurado."""
+
+    def __init__(self, mensaje: str, *, fase: str = "transporte", intentos: int = 1) -> None:
+        self.fase = fase
+        self.intentos = intentos
+        super().__init__(mensaje)
 
 
 class ErrorRespuestaLLM(ErrorLLM):
@@ -79,9 +106,17 @@ class ProveedorNemotron:
             timeout=httpx.Timeout(configuracion.timeout_segundos),
             follow_redirects=False,
             trust_env=False,
+            verify=ssl.create_default_context(),
         )
         self._registrar = registrar
         self._pausa_reintento = pausa_reintento
+        self._id_ejecucion: str | None = None
+
+    def establecer_id_ejecucion(self, id_ejecucion: str) -> None:
+        """Asocia metadatos posteriores del proveedor con la ejecución NEXUS actual."""
+        if not id_ejecucion or len(id_ejecucion) > 80 or not re.fullmatch(r"[a-zA-Z0-9_.-]+", id_ejecucion):
+            raise ValueError("El identificador de ejecución para observabilidad no es válido.")
+        self._id_ejecucion = id_ejecucion
 
     def cerrar(self) -> None:
         """Cierra únicamente el cliente HTTP que creó el adaptador."""
@@ -142,25 +177,62 @@ class ProveedorNemotron:
         cuerpo = self._cuerpo(mensajes, herramientas, tool_choice)
         inicio = time.monotonic()
         try:
-            respuesta = self._post_con_reintento(cuerpo)
-        except ErrorAutenticacionLLM:
-            self._registrar_evento("autenticacion_rechazada", inicio)
+            respuesta, intentos = self._post_con_reintento(cuerpo)
+        except ErrorAutenticacionLLM as error:
+            self._registrar_evento(
+                "autenticacion_rechazada",
+                inicio,
+                codigo_http=error.codigo_http,
+                id_solicitud=error.id_solicitud,
+                intentos=error.intentos,
+                diagnostico={"fase": "respuesta_http", "clase_error": type(error).__name__},
+            )
             raise
         except ErrorHTTPModelo as error:
-            self._registrar_evento(f"error_http_{error.estado}", inicio)
+            self._registrar_evento(
+                f"error_http_{error.estado}",
+                inicio,
+                codigo_http=error.estado,
+                id_solicitud=error.id_solicitud,
+                intentos=error.intentos,
+                diagnostico={"fase": "respuesta_http", "clase_error": type(error).__name__},
+            )
             raise
-        except ErrorTiempoLLM:
-            self._registrar_evento("timeout", inicio)
+        except ErrorTiempoLLM as error:
+            self._registrar_evento(
+                "timeout",
+                inicio,
+                intentos=error.intentos,
+                diagnostico=self._diagnosticar_excepcion(error.__cause__, error.fase),
+            )
             raise
-        except ErrorTransporteLLM:
-            self._registrar_evento("error_transporte", inicio)
+        except ErrorTransporteLLM as error:
+            self._registrar_evento(
+                "error_transporte",
+                inicio,
+                intentos=error.intentos,
+                diagnostico=self._diagnosticar_excepcion(error.__cause__, error.fase),
+            )
             raise
         try:
             respuesta_normalizada = self._normalizar(respuesta.json())
         except (ValueError, TypeError, ValidationError, KeyError, IndexError) as error:
-            self._registrar_evento("respuesta_malformada", inicio)
+            self._registrar_evento(
+                "respuesta_malformada",
+                inicio,
+                codigo_http=respuesta.status_code,
+                id_solicitud=self._id_solicitud(respuesta),
+                intentos=intentos,
+            )
             raise ErrorRespuestaLLM("El servicio devolvió una respuesta de chat malformada.") from error
-        self._registrar_evento("completada", inicio, respuesta_normalizada)
+        self._registrar_evento(
+            "completada",
+            inicio,
+            respuesta_normalizada,
+            codigo_http=respuesta.status_code,
+            id_solicitud=self._id_solicitud(respuesta),
+            intentos=intentos,
+        )
         return respuesta_normalizada
 
     def transmitir(self, mensajes: Sequence[MensajeLLM]) -> Iterator[str]:
@@ -205,7 +277,7 @@ class ProveedorNemotron:
             self._registrar_evento("stream_transporte_error", inicio)
             raise ErrorTransporteLLM("No se pudo completar la transmisión de inferencia.") from error
 
-    def _post_con_reintento(self, cuerpo: dict[str, object]) -> httpx.Response:
+    def _post_con_reintento(self, cuerpo: dict[str, object]) -> tuple[httpx.Response, int]:
         intentos = self._configuracion.reintentos + 1
         for intento in range(intentos):
             try:
@@ -214,21 +286,105 @@ class ProveedorNemotron:
                 if intento + 1 < intentos:
                     self._pausa_reintento(0.2 * (2**intento))
                     continue
-                raise ErrorTransporteLLM("No se pudo establecer comunicación con NVIDIA.") from error
+                raise ErrorTransporteLLM(
+                    "No se pudo establecer comunicación con NVIDIA.",
+                    fase=self._fase_excepcion(error),
+                    intentos=intento + 1,
+                ) from error
             except httpx.TimeoutException as error:
-                raise ErrorTiempoLLM("La solicitud de inferencia excedió el tiempo configurado.") from error
+                raise ErrorTiempoLLM(
+                    "La solicitud de inferencia excedió el tiempo configurado.",
+                    fase=self._fase_excepcion(error),
+                    intentos=intento + 1,
+                ) from error
             except httpx.RequestError as error:
-                raise ErrorTransporteLLM("Falló la comunicación con el servicio de inferencia.") from error
+                raise ErrorTransporteLLM(
+                    "Falló la comunicación con el servicio de inferencia.",
+                    fase=self._fase_excepcion(error),
+                    intentos=intento + 1,
+                ) from error
 
             if respuesta.status_code in (401, 403):
-                raise ErrorAutenticacionLLM("NVIDIA rechazó la autenticación o los permisos del modelo.")
+                raise ErrorAutenticacionLLM(
+                    "NVIDIA rechazó la autenticación o los permisos del modelo.",
+                    codigo_http=respuesta.status_code,
+                    id_solicitud=self._id_solicitud(respuesta),
+                    intentos=intento + 1,
+                )
             if respuesta.status_code in ESTADOS_REINTENTABLES and intento + 1 < intentos:
                 self._pausa_reintento(0.2 * (2**intento))
                 continue
             if respuesta.status_code >= 400:
-                raise ErrorHTTPModelo(respuesta.status_code)
-            return respuesta
-        raise ErrorTransporteLLM("No se obtuvo una respuesta del servicio de inferencia.")
+                raise ErrorHTTPModelo(
+                    respuesta.status_code,
+                    id_solicitud=self._id_solicitud(respuesta),
+                    intentos=intento + 1,
+                )
+            return respuesta, intento + 1
+        raise ErrorTransporteLLM("No se obtuvo una respuesta del servicio de inferencia.", intentos=intentos)
+
+    @staticmethod
+    def _id_solicitud(respuesta: httpx.Response) -> str | None:
+        """Devuelve solo identificadores de traza del proveedor, nunca cabeceras de autenticación."""
+        for cabecera in ("x-request-id", "request-id", "nv-request-id"):
+            valor = respuesta.headers.get(cabecera)
+            if isinstance(valor, str) and valor and len(valor) <= 200 and all(
+                caracter.isprintable() for caracter in valor
+            ):
+                return valor
+        return None
+
+    @staticmethod
+    def _fase_excepcion(error: BaseException) -> str:
+        if isinstance(error, (httpx.ConnectTimeout, httpx.ConnectError)):
+            return "establecimiento_conexion"
+        if isinstance(error, (httpx.ReadTimeout, httpx.RemoteProtocolError)):
+            return "espera_o_lectura_respuesta"
+        if isinstance(error, (httpx.WriteTimeout, httpx.WriteError)):
+            return "envio_solicitud"
+        if isinstance(error, httpx.PoolTimeout):
+            return "espera_cliente_http"
+        return "transporte_http"
+
+    def _diagnosticar_excepcion(self, error: BaseException | None, fase: str) -> dict[str, object]:
+        """Registra la cadena causal tipada, con mensajes saneados y sin cabeceras ni cuerpos."""
+        cadena: list[dict[str, str]] = []
+        actual = error
+        while actual is not None and len(cadena) < 5:
+            cadena.append(
+                {
+                    "clase": type(actual).__name__,
+                    "mensaje_sanitizado": self._sanitizar_mensaje(str(actual)),
+                }
+            )
+            actual = actual.__cause__ or actual.__context__
+        raiz = cadena[-1] if cadena else {"clase": "desconocida", "mensaje_sanitizado": "sin causa anidada"}
+        return {
+            "fase": fase,
+            "clase_excepcion_original": raiz["clase"],
+            "mensaje_sanitizado": raiz["mensaje_sanitizado"],
+            "cadena_causas": cadena,
+        }
+
+    def _sanitizar_mensaje(self, mensaje: str) -> str:
+        texto = mensaje
+        clave = self._configuracion.api_key
+        if clave is not None:
+            secreto = clave.get_secret_value()
+            if secreto:
+                texto = texto.replace(secreto, "[REDACTADO]")
+        texto = re.sub(r"(?i)bearer\s+[^\s,;]+", "Bearer [REDACTADO]", texto)
+        texto = re.sub(
+            r"(?i)(api[_-]?key|token|secret|password|authorization)\s*[:=]\s*[^\s,;]+",
+            r"\1=[REDACTADO]",
+            texto,
+        )
+        texto = re.sub(r"https?://[^\s'\"<>]+", "[URL_REMOTA]", texto)
+        return texto[:500]
+
+    def sanitizar_diagnostico(self, mensaje: str) -> str:
+        """Permite a la capa de flujo sanear errores con la credencial configurada en memoria."""
+        return self._sanitizar_mensaje(mensaje)
 
     @staticmethod
     def _normalizar(datos: object) -> RespuestaLLM:
@@ -287,6 +443,11 @@ class ProveedorNemotron:
         estado: str,
         inicio: float,
         respuesta: RespuestaLLM | None = None,
+        *,
+        codigo_http: int | None = None,
+        id_solicitud: str | None = None,
+        intentos: int | None = None,
+        diagnostico: dict[str, object] | None = None,
     ) -> None:
         if self._registrar is None:
             return
@@ -297,6 +458,16 @@ class ProveedorNemotron:
             "estado": estado,
             "duracion_segundos": round(time.monotonic() - inicio, 4),
         }
+        if self._id_ejecucion is not None:
+            evento["id_ejecucion"] = self._id_ejecucion
+        if codigo_http is not None:
+            evento["codigo_http"] = codigo_http
+        if id_solicitud is not None:
+            evento["id_solicitud"] = id_solicitud
+        if intentos is not None:
+            evento["intentos_http"] = intentos
+        if diagnostico:
+            evento["diagnostico"] = diagnostico
         if respuesta is not None:
             evento.update(
                 {
@@ -304,6 +475,11 @@ class ProveedorNemotron:
                     "prompt_tokens": respuesta.uso.prompt_tokens,
                     "completion_tokens": respuesta.uso.completion_tokens,
                     "total_tokens": respuesta.uso.total_tokens,
+                    "uso_modelo": {
+                        "entrada": respuesta.uso.prompt_tokens,
+                        "salida": respuesta.uso.completion_tokens,
+                        "total": respuesta.uso.total_tokens,
+                    },
                     "llamadas_herramienta": len(respuesta.llamadas_herramienta),
                 }
             )

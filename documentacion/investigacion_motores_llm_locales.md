@@ -1,5 +1,7 @@
 # Investigación de arquitecturas LLM locales para NEXUS ML LAB
 
+> **Documento histórico de investigación.** Describe el estado y las recomendaciones de la etapa previa a la integración NVIDIA; no representa la arquitectura actual ni afirma que NEXUS ejecute hoy un modelo local. Para el comportamiento vigente, consulte [arquitectura_llm.md](arquitectura_llm.md) y [arquitectura_csv_engine_v1.md](arquitectura_csv_engine_v1.md).
+
 **Fecha de revisión:** 11 de diciembre de 2026  
 **Alcance:** lectura del código y la documentación del NEXUS existente, y de las páginas públicas, estructura, documentación técnica, mecanismos de prueba y licencia visibles de los cinco repositorios indicados.  
 **Estado:** investigación solamente. No se modificó código, no se instaló software, no se descargaron modelos ni se reutilizó código de terceros.

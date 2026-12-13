@@ -2,7 +2,7 @@
 
 - Estado: funcional para baseline numérico, laboratorio CSV supervisado y proyectos autónomos CSV.
 - Responsabilidad: perfilar el dataset, detectar el tipo de problema, preparar variables y seleccionar modelos mediante validación cruzada.
-- Contrato v0.3: herramienta ejecutar_laboratorio_csv con CSV, objetivo opcional resuelto por la sesión, confirmación, grupo, presupuesto y semilla. Devuelve `ResultadoAgente` y guarda perfil, métricas y metadatos en el experimento.
+- Contrato Beta 1.0: herramienta ejecutar_laboratorio_csv con CSV, objetivo opcional resuelto por la sesión, confirmación, grupo, presupuesto y semilla. Devuelve `ResultadoAgente` y guarda perfil, métricas y metadatos en el experimento.
 - Herramientas permitidas: lectura de CSV confinado al proyecto, pipelines y estimadores Scikit-learn conocidos, exportación JSON data-only y joblib del pipeline entrenado.
 - Algoritmos: regresión logística o lineal, árboles, Random Forest, Gradient Boosting, KNN y MLP. Los candidatos se filtran por dimensiones y tamaño; el presupuesto limita la cantidad de experimentos.
 - Preprocesamiento: imputación, `MinMaxScaler(clip=True)` y codificación dentro de Pipeline. Selección de columnas y límites se ajustan con train; la validación cruzada reajusta cada transformación dentro de cada fold.

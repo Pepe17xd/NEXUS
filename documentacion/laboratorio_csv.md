@@ -1,25 +1,17 @@
-# Laboratorio CSV de NEXUS ML LAB v0.3
+# Laboratorio CSV de NEXUS ML LAB — Beta 1.0
 
 ## Uso
 
 ```bash
 .venv/bin/python -m nexus_ml_lab laboratorio-csv \
   --raiz . \
-  --csv datos/ejemplo.csv \
-  --columna-objetivo etiqueta \
+  --csv ejemplos/clientes_demo.csv \
+  --columna-objetivo abandono \
   --presupuesto-experimentos 5 \
   --semilla 42
 ```
 
-Para problemas numéricos ambiguos, el comando muestra una sugerencia y sus motivos, guarda el perfil y no entrena hasta recibir confirmación:
-
-```bash
-.venv/bin/python -m nexus_ml_lab laboratorio-csv \
-  --raiz . --csv datos/ejemplo.csv --columna-objetivo nivel \
-  --confirmar-problema clasificacion_multiclase
-```
-
-Los tipos aceptados son clasificacion_binaria, clasificacion_multiclase y regresion. Puede indicar --columna-grupo para revisar diferencias descriptivas entre grupos, --presupuesto-experimentos entre 1 y 24 y --presupuesto-segundos entre 1 y 300. La semilla va de 0 a 2^31-1.
+Los tipos aceptados son clasificacion_binaria, clasificacion_multiclase y regresion. Puede indicar `--columna-grupo` para revisar diferencias descriptivas entre grupos, `--presupuesto-experimentos` entre 1 y 24 y `--presupuesto-segundos` entre 1 y 300. La semilla va de 0 a 2^31-1. Para un objetivo numérico ambiguo, NEXUS conserva la sugerencia y sus motivos y no entrena hasta recibir `--confirmar-problema` compatible; las opciones aparecen con `laboratorio-csv --help`.
 
 ## Proyecto autónomo desde una instrucción
 
@@ -27,7 +19,7 @@ El comando `proyecto-csv` acepta un CSV y un archivo de texto con el objetivo. N
 
 ```bash
 .venv/bin/python -m nexus_ml_lab proyecto-csv --raiz . \
-  --csv datos/ejemplo.csv --instruccion datos/objetivo.txt \
+  --csv ejemplos/clientes_demo.csv --instruccion ejemplos/objetivo_demo.txt \
   --presupuesto-experimentos 5 --semilla 42
 ```
 
@@ -35,7 +27,7 @@ El Científico de Datos compara términos informativos de la instrucción con no
 
 El plan autónomo usa el supervisor local determinista por defecto, incluso si existe una clave NVIDIA. Para autorizar a Nemotron a interpretar el objetivo mediante el endpoint alojado, el usuario activa `--supervisor-nvidia` de forma explícita. Esa llamada recibe la instrucción y los nombres/tipos/cardinalidades/fracciones ausentes de las columnas; no recibe filas ni valores. El tipo y la columna devueltos se validan contra el CSV antes de continuar. Este modo procesa parte del contexto fuera del equipo.
 
-Las etapas LangGraph son interpretación → entrenamiento → auditorías. Tras el entrenamiento, Bug Hunter, Adversarial Agent, Evaluador de modelos y Revisor de código son tareas independientes y se ejecutan con un máximo configurable de dos workers. El scheduler registra solapamiento real de tareas, no solo el tamaño del lote. El Evaluador recalcula las métricas de holdout y la CV de cada candidato, verifica el ganador, la disjunción train/test, las estadísticas aprendidas dentro del pipeline, el estado JSON, los metadatos AST de `reproducir.py` y los pins exactos de `requirements.txt`. Comprueba hashes del estado JSON, del código y del joblib; el manifiesto público contiene los hashes del conjunto completo de archivos. No deserializa joblib. El Revisor inspecciona el script por AST, no lo ejecuta.
+Las etapas LangGraph son interpretación → entrenamiento → auditorías. La ruta autónoma CSV usa seis roles de trabajo: Científico de datos, Ingeniero ML, Bug Hunter, Adversarial Agent, Evaluador de modelos y Revisor de código. Tras el entrenamiento, las cuatro auditorías son tareas independientes; el scheduler admite hasta cuatro tareas simultáneas y usa dos por defecto. Registra solapamiento real, no solo el tamaño del lote. El Evaluador recalcula métricas de holdout y CV, verifica el ganador, la disjunción train/test, las estadísticas aprendidas dentro del pipeline, el estado JSON, los metadatos AST de `reproducir.py` y los pins exactos de `requirements.txt`. Comprueba hashes sin deserializar Joblib. El Revisor inspecciona el script por AST, no lo ejecuta.
 
 ## Flujo y prevención de fuga
 
@@ -53,8 +45,8 @@ El holdout no selecciona modelos. Una validación aleatoria no basta para series
 
 | Tipo | Candidatos base | Candidatos condicionados |
 | --- | --- | --- |
-| Clasificación | Regresión logística, árbol, Random Forest | KNN y Gradient Boosting hasta 5 000 filas y 256 dimensiones; MLP hasta 2 000 filas y 128 dimensiones |
-| Regresión | Regresión lineal, árbol, Random Forest | KNN y Gradient Boosting hasta 5 000 filas y 256 dimensiones; MLP hasta 2 000 filas y 128 dimensiones |
+| Clasificación | Regresión logística, árbol, Random Forest, Extra Trees y variantes acotadas de árbol/bosque | KNN hasta 5 000 filas y 256 dimensiones; MLP hasta 2 000 filas y 128 dimensiones; Gradient Boosting ajusta su configuración al tamaño/dimensión |
+| Regresión | Regresión lineal, Ridge, Lasso, árbol, Random Forest y Extra Trees | KNN hasta 5 000 filas y 256 dimensiones; MLP hasta 2 000 filas y 128 dimensiones; Gradient Boosting ajusta su configuración al tamaño/dimensión |
 
 El presupuesto puede omitir candidatos. Optuna no está instalado ni es necesario en este alcance; se comparan configuraciones limitadas y reproducibles.
 

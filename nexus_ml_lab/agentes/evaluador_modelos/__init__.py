@@ -28,10 +28,12 @@ from sklearn.impute import SimpleImputer
 from sklearn.linear_model import Lasso, LinearRegression, LogisticRegression, Ridge
 from sklearn.metrics import (
     accuracy_score,
+    auc,
     confusion_matrix,
     f1_score,
     mean_absolute_error,
     mean_squared_error,
+    precision_recall_curve,
     precision_score,
     r2_score,
     recall_score,
@@ -472,6 +474,15 @@ def herramienta_auditoria_independiente_csv(
             if hasattr(estimador, "predict_proba"):
                 probabilidades = np.asarray(sesion.modelo.predict_proba(sesion.x_prueba), dtype=float)
                 clases = np.asarray(estimador.classes_)
+                areas_precision_recall: list[float] = []
+                for indice, clase in enumerate(clases):
+                    binario = reales == clase
+                    if not np.any(binario) or np.all(binario):
+                        continue
+                    precision, recall, _ = precision_recall_curve(binario, probabilidades[:, indice])
+                    areas_precision_recall.append(float(auc(recall[::-1], precision[::-1])))
+                if len(areas_precision_recall) == len(clases):
+                    calculadas["pr_auc_macro"] = float(np.mean(areas_precision_recall))
                 try:
                     if len(clases) == 2:
                         calculadas["roc_auc"] = float(roc_auc_score(reales, probabilidades[:, 1]))

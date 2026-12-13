@@ -1,3 +1,4 @@
+import json
 import time
 from pathlib import Path
 
@@ -82,3 +83,26 @@ def test_redaccion_cubre_tokens_y_credenciales_en_url() -> None:
     assert "valor-aws" not in resultado
     assert "usuario:clave" not in resultado
     assert "ABCDEFGHIJKLMNOPQRSTUVWXYZ123456" not in resultado
+
+
+def test_log_preserva_solo_contadores_de_uso_llm_no_sensibles(tmp_path: Path) -> None:
+    configuracion = Configuracion(raiz=tmp_path)
+    RegistroOperaciones(configuracion).registrar(
+        {
+            "evento": "llm",
+            "id_ejecucion": "ejecucion-42",
+            "prompt_tokens": 8,
+            "completion_tokens": 3,
+            "total_tokens": 11,
+            "uso_modelo": {"entrada": 8, "salida": 3, "total": 11},
+            "api_key": "secreto-que-no-debe-guardarse",
+        }
+    )
+    linea = (tmp_path / ".nexus_ml_lab" / "logs" / "operaciones.jsonl").read_text(encoding="utf-8")
+    evento = json.loads(linea)
+
+    assert evento["id_ejecucion"] == "ejecucion-42"
+    assert evento["uso_modelo"] == {"entrada": 8, "salida": 3, "total": 11}
+    assert evento["prompt_tokens"] == "[REDACTADO]"
+    assert evento["api_key"] == "[REDACTADO]"
+    assert "secreto-que-no-debe-guardarse" not in linea

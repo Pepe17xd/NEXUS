@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import os
 import threading
+import traceback
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any, TypedDict, cast
 
 from langgraph.graph import END, StateGraph
@@ -12,7 +15,7 @@ from langgraph.graph import END, StateGraph
 from ...configuracion import Configuracion
 from ...llm.adaptador import ProveedorChat
 from ...modelos import EstadoResultado, ResultadoAgente, Solicitud, Tarea
-from ...seguridad import RegistroOperaciones
+from ...seguridad import RegistroOperaciones, redactar_texto
 from ..ejecutor import Ejecutor
 from ..planificador import Planificador
 from ..planificador.supervisor import PlanificadorNemotron
@@ -20,6 +23,7 @@ from . import verificar_tarea
 
 
 class EstadoLaboratorio(TypedDict, total=False):
+    id_ejecucion: str
     solicitud: dict[str, Any]
     tareas: list[dict[str, Any]]
     resultados: list[dict[str, Any]]
@@ -52,6 +56,66 @@ def construir_grafo(
     supervisor = supervisor_existente
     if proveedor_llm is not None and supervisor is None:
         supervisor = PlanificadorNemotron(proveedor_llm, ejecutor, configuracion.max_tareas)
+
+    def diagnosticar_error(error: Exception) -> dict[str, Any]:
+        """Conserva tipo, errno, recurso y todos los marcos causales sin registrar datos de petición."""
+        sanitizador = getattr(proveedor_llm, "sanitizar_diagnostico", None)
+
+        def sanear(texto: str) -> str:
+            if callable(sanitizador):
+                return str(sanitizador(texto))[:1000]
+            return redactar_texto(texto)[:1000]
+
+        cadena: list[dict[str, Any]] = []
+        actual: BaseException | None = error
+        vistos: set[int] = set()
+        while actual is not None and id(actual) not in vistos and len(cadena) < 8:
+            vistos.add(id(actual))
+            marcos = []
+            for marco in traceback.extract_tb(actual.__traceback__):
+                ruta = Path(marco.filename)
+                try:
+                    archivo = ruta.relative_to(configuracion.raiz).as_posix()
+                except ValueError:
+                    archivo = f"[externo]/{ruta.name}"
+                marcos.append({"archivo": archivo, "linea": marco.lineno, "funcion": marco.name})
+            recurso = getattr(actual, "filename", None)
+            recurso_nombre = Path(recurso).name if isinstance(recurso, str) and recurso else None
+            cadena.append(
+                {
+                    "tipo": type(actual).__name__,
+                    "errno": getattr(actual, "errno", None),
+                    "mensaje_sanitizado": sanear(str(actual)),
+                    "recurso": recurso_nombre,
+                    "marcos": marcos,
+                }
+            )
+            actual = actual.__cause__ or actual.__context__
+        principal = cadena[0]
+        return {
+            "tipo_error": principal["tipo"],
+            "errno": principal["errno"],
+            "recurso": principal["recurso"],
+            "mensaje_sanitizado": principal["mensaje_sanitizado"],
+            "cadena_excepciones": cadena,
+        }
+
+    def registrar_error_planificacion(error: Exception, fase: str, id_ejecucion: str | None) -> bool:
+        try:
+            registro.registrar(
+                {
+                    "evento": "error_planificacion",
+                    "fecha_utc": datetime.now(UTC).isoformat(),
+                    "id_ejecucion": id_ejecucion,
+                    "pid": os.getpid(),
+                    "hilo": threading.get_ident(),
+                    "fase": fase,
+                    **diagnosticar_error(error),
+                }
+            )
+        except Exception:
+            return False
+        return True
 
     def planificar(estado: EstadoLaboratorio) -> EstadoLaboratorio:
         tareas_actuales = list(estado.get("tareas", []))
@@ -86,6 +150,12 @@ def construir_grafo(
                         }
                     )
             except Exception as error:
+                if not registrar_error_planificacion(
+                    error,
+                    "replanificacion_supervisada" if supervisor is not None else "replanificacion_local",
+                    estado.get("id_ejecucion"),
+                ):
+                    mensajes.append("No se pudo persistir el diagnóstico técnico de la replanificación.")
                 mensajes.append(f"No se pudo replanificar {tarea.id}: {type(error).__name__}.")
                 return {"indice": indice + 1, "mensajes": mensajes, "reintentar": False}
             tareas_actuales[indice] = tarea_actualizada.model_dump(mode="json")
@@ -106,6 +176,10 @@ def construir_grafo(
                 supervisor.planificar(solicitud) if supervisor is not None else planificador.planificar(solicitud)
             )
         except Exception as error:
+            fase = "planificacion_supervisada" if supervisor is not None else "planificacion_local"
+            if not registrar_error_planificacion(error, fase, estado.get("id_ejecucion")):
+                # La falla de observabilidad no debe sustituir la excepción que detuvo el plan.
+                mensajes.append("No se pudo persistir el diagnóstico técnico de la planificación.")
             resultados = list(estado.get("resultados", []))
             resultados.append(
                 ResultadoAgente(

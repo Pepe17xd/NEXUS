@@ -1,0 +1,1 @@
+Predice si un cliente abandonará el servicio. La columna objetivo es abandono: 1 significa que abandona y 0 que permanece. Es un problema de clasificación binaria. Compara candidatos reproducibles y prioriza la generalización.

@@ -1,6 +1,6 @@
 import numpy as np
 import pandas as pd
-from sklearn.linear_model import LogisticRegression
+from sklearn.linear_model import LinearRegression, LogisticRegression
 
 from nexus_ml_lab.agentes.adversarial_agent import (
     auditar_datos,
@@ -57,4 +57,20 @@ def test_prueba_de_extremos_usa_train_y_no_modifica_holdout() -> None:
     assert np.isfinite(resultado["score_extremos"])
     assert resultado["filas_alteradas_por_columna"] == 1
     assert resultado["multiplicador_iqr"] == 10.0
+    pd.testing.assert_frame_equal(x_test, original)
+
+
+def test_prueba_de_extremos_acepta_predictores_enteros_y_no_modifica_holdout() -> None:
+    x_train = pd.DataFrame({"conteo": np.arange(80, dtype=np.int64)})
+    y_train = 1.5 * x_train["conteo"] + 2.0
+    x_test = pd.DataFrame({"conteo": np.arange(80, 90, dtype=np.int64)})
+    y_test = 1.5 * x_test["conteo"] + 2.0
+    original = x_test.copy(deep=True)
+    modelo = LinearRegression().fit(x_train, y_train)
+
+    resultado = evaluar_sensibilidad_extremos(modelo, x_train, x_test, y_test)
+
+    assert np.isfinite(resultado["score_extremos"])
+    assert resultado["columnas_evaluadas"] == 1
+    assert resultado["filas_alteradas_por_columna"] == 1
     pd.testing.assert_frame_equal(x_test, original)

@@ -1,10 +1,12 @@
 import json
+import ssl
 from pathlib import Path
 
 import httpx
 import pytest
 from pydantic import SecretStr
 
+import nexus_ml_lab.llm.adaptador as adaptador
 from nexus_ml_lab.llm import (
     ConfiguracionLLM,
     DefinicionFuncion,
@@ -14,6 +16,7 @@ from nexus_ml_lab.llm import (
     ErrorHTTPModelo,
     ErrorRespuestaLLM,
     ErrorTiempoLLM,
+    ErrorTransporteLLM,
     MensajeLLM,
     ProveedorNemotron,
 )
@@ -33,7 +36,9 @@ def cliente_simulado(manejador) -> httpx.Client:
     return httpx.Client(transport=httpx.MockTransport(manejador))
 
 
-def respuesta_chat(*, contenido: str = "respuesta", extras: dict | None = None) -> httpx.Response:
+def respuesta_chat(
+    *, contenido: str = "respuesta", extras: dict | None = None, cabeceras: dict[str, str] | None = None
+) -> httpx.Response:
     datos = {
         "id": "respuesta-1",
         "model": "nvidia/nemotron-3-ultra-550b-a55b",
@@ -42,7 +47,30 @@ def respuesta_chat(*, contenido: str = "respuesta", extras: dict | None = None) 
     }
     if extras:
         datos.update(extras)
-    return httpx.Response(200, json=datos)
+    return httpx.Response(200, json=datos, headers=cabeceras)
+
+
+def test_cliente_usa_certificados_del_sistema_y_no_hereda_proxy_ambiental(monkeypatch) -> None:
+    capturada: dict[str, object] = {}
+
+    class ClienteFalso:
+        def close(self) -> None:
+            pass
+
+    def crear_cliente(**argumentos: object) -> ClienteFalso:
+        capturada.update(argumentos)
+        return ClienteFalso()
+
+    monkeypatch.setattr(adaptador.httpx, "Client", crear_cliente)
+    proveedor = ProveedorNemotron(configuracion_llm())
+    proveedor.cerrar()
+
+    contexto = capturada["verify"]
+    assert isinstance(contexto, ssl.SSLContext)
+    assert contexto.verify_mode == ssl.CERT_REQUIRED
+    assert contexto.check_hostname is True
+    assert capturada["trust_env"] is False
+    assert capturada["follow_redirects"] is False
 
 
 def test_configuracion_nvidia_lee_dotenv_privado_y_no_requiere_sdk(tmp_path: Path) -> None:
@@ -100,11 +128,16 @@ def test_respuesta_correcta_normaliza_uso_y_tool_call_y_registra_solo_metadatos(
             "force_nonempty_content": True,
         }
         assert cuerpo["tools"][0]["function"]["name"] == "proponer_plan"
-        return respuesta_chat(contenido="", extras={"choices": [{"message": {"role": "assistant", **datos}}]})
+        return respuesta_chat(
+            contenido="",
+            extras={"choices": [{"message": {"role": "assistant", **datos}}]},
+            cabeceras={"x-request-id": "solicitud-prueba-123"},
+        )
 
     cliente = cliente_simulado(atender)
     try:
         proveedor = ProveedorNemotron(configuracion_llm(), cliente_http=cliente, registrar=eventos.append)
+        proveedor.establecer_id_ejecucion("ejecucion-prueba-42")
         resultado = proveedor.completar(
             [MensajeLLM(role="system", content="Eres planificador."), MensajeLLM(role="user", content="Planifica.")],
             herramientas=[
@@ -125,6 +158,11 @@ def test_respuesta_correcta_normaliza_uso_y_tool_call_y_registra_solo_metadatos(
     assert resultado.llamadas_herramienta[0].argumentos == {"tareas": []}
     assert resultado.uso.total_tokens == 11
     assert eventos[0]["evento"] == "llm"
+    assert eventos[0]["codigo_http"] == 200
+    assert eventos[0]["id_solicitud"] == "solicitud-prueba-123"
+    assert eventos[0]["intentos_http"] == 1
+    assert eventos[0]["id_ejecucion"] == "ejecucion-prueba-42"
+    assert eventos[0]["uso_modelo"] == {"entrada": 8, "salida": 3, "total": 11}
     assert "clave-prueba-super-secreta" not in str(eventos)
     assert "Planifica." not in str(eventos)
 
@@ -147,15 +185,75 @@ def test_error_401_no_expone_clave_ni_cuerpo_remoto() -> None:
 
 
 def test_timeout_se_convierte_a_error_sanitizado_sin_reintento_ambiguo() -> None:
+    eventos: list[dict[str, object]] = []
+
     def atender(_: httpx.Request) -> httpx.Response:
         raise httpx.ReadTimeout("detalle sensible")
 
     with cliente_simulado(atender) as cliente:
-        proveedor = ProveedorNemotron(configuracion_llm(reintentos=2), cliente_http=cliente)
+        proveedor = ProveedorNemotron(configuracion_llm(reintentos=2), cliente_http=cliente, registrar=eventos.append)
         with pytest.raises(ErrorTiempoLLM) as captura:
             proveedor.completar([MensajeLLM(role="user", content="hola")])
 
     assert "detalle sensible" not in str(captura.value)
+    assert eventos[0]["estado"] == "timeout"
+    assert eventos[0]["intentos_http"] == 1
+    assert eventos[0]["diagnostico"]["clase_excepcion_original"] == "ReadTimeout"
+
+
+def test_error_de_transporte_registra_causa_saneada_etapa_y_no_divulga_secreto() -> None:
+    eventos: list[dict[str, object]] = []
+    clave = "clave-prueba-super-secreta"
+
+    def atender(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError(
+            f"TLS certificate verify failed Authorization: Bearer {clave} https://usuario:clave@host.test/privado",
+            request=request,
+        )
+
+    with cliente_simulado(atender) as cliente:
+        proveedor = ProveedorNemotron(
+            configuracion_llm(api_key=SecretStr(clave), reintentos=0),
+            cliente_http=cliente,
+            registrar=eventos.append,
+        )
+        with pytest.raises(ErrorTransporteLLM):
+            proveedor.completar([MensajeLLM(role="user", content="prueba JSON mínima")])
+
+    evento = eventos[0]
+    assert evento["estado"] == "error_transporte"
+    assert evento["intentos_http"] == 1
+    assert evento["diagnostico"]["fase"] == "establecimiento_conexion"
+    assert evento["diagnostico"]["clase_excepcion_original"] == "ConnectError"
+    assert clave not in str(evento)
+    assert "usuario:clave" not in str(evento)
+    assert "[REDACTADO]" in evento["diagnostico"]["mensaje_sanitizado"]
+
+
+@pytest.mark.parametrize("codigo", [400, 401, 403, 404, 429, 500, 503])
+def test_respuestas_http_conservan_codigo_y_request_id_sin_reintento(codigo: int) -> None:
+    eventos: list[dict[str, object]] = []
+    cliente = cliente_simulado(
+        lambda _: httpx.Response(codigo, text="respuesta remota privada", headers={"x-request-id": "req-http-1"})
+    )
+    try:
+        proveedor = ProveedorNemotron(configuracion_llm(reintentos=0), cliente_http=cliente, registrar=eventos.append)
+        with pytest.raises((ErrorAutenticacionLLM, ErrorHTTPModelo)) as captura:
+            proveedor.completar([MensajeLLM(role="user", content="prueba JSON mínima")])
+    finally:
+        cliente.close()
+
+    evento = eventos[0]
+    assert evento["codigo_http"] == codigo
+    assert evento["id_solicitud"] == "req-http-1"
+    assert evento["intentos_http"] == 1
+    if codigo in (401, 403):
+        assert isinstance(captura.value, ErrorAutenticacionLLM)
+        assert evento["estado"] == "autenticacion_rechazada"
+    else:
+        assert isinstance(captura.value, ErrorHTTPModelo)
+        assert evento["estado"] == f"error_http_{codigo}"
+    assert "respuesta remota privada" not in str(evento)
 
 
 def test_reintenta_error_temporal_una_vez_sin_reintentar_errores_de_cliente() -> None:

@@ -29,6 +29,9 @@ class NexusMLLab:
 
     def ejecutar(self, solicitud: Solicitud) -> InformeEjecucion:
         id_ejecucion = uuid.uuid4().hex[:16]
+        asociar_ejecucion = getattr(self.proveedor_llm, "establecer_id_ejecucion", None)
+        if callable(asociar_ejecucion):
+            asociar_ejecucion(id_ejecucion)
         experimento = self.configuracion.crear_experimento(id_ejecucion)
         registro = RegistroOperaciones(self.configuracion)
         contexto_laboratorio = ContextoLaboratorioCSV()
@@ -54,6 +57,7 @@ class NexusMLLab:
         )
         inicio = time.monotonic()
         estado_inicial: dict[str, Any] = {
+            "id_ejecucion": id_ejecucion,
             "solicitud": solicitud.model_dump(mode="json"),
             "resultados": [],
             "verificaciones": [],

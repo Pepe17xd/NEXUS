@@ -1,9 +1,12 @@
+import json
 from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import Any
 
+import pandas as pd
 import pytest
 
+from nexus_ml_lab.agentes.cientifico_datos.interpretacion_csv import interpretar_objetivo_nemotron
 from nexus_ml_lab.agentes.ejecutor import Ejecutor
 from nexus_ml_lab.agentes.orquestador import NexusMLLab
 from nexus_ml_lab.agentes.planificador.supervisor import PlanificadorNemotron
@@ -94,6 +97,41 @@ def test_planifica_solo_herramienta_registrada_y_valida_dependencias(tmp_path: P
     assert "auditar_codigo" in str(peticion["mensajes"][0].content)
 
 
+def test_interpretacion_nemotron_solo_recibe_perfil_y_frecuencias_agregadas() -> None:
+    datos = pd.DataFrame(
+        {
+            "abandono": [1, 1, 1, 0],
+            "tipo": ["cliente_privado_a", "cliente_privado_b", "cliente_privado_c", "cliente_privado_d"],
+            "promocion_activa": [0, 0, 0, 1],
+        }
+    )
+    proveedor = ProveedorFalso(
+        respuesta_herramienta(
+            "proponer_objetivo_csv",
+            {
+                "columna_objetivo": "abandono",
+                "tipo_problema": "clasificacion_binaria",
+                "confianza": 0.99,
+                "razon": "La instrucción nombra abandono y el perfil confirma dos clases.",
+            },
+        )
+    )
+
+    decision = interpretar_objetivo_nemotron(proveedor, datos, "Predecir el abandono de clientes")
+
+    mensaje_usuario = proveedor.llamadas[0]["mensajes"][1].content
+    assert mensaje_usuario is not None
+    contexto = json.loads(mensaje_usuario)
+    assert contexto["frecuencias_clases_binarias"]["abandono"] == [3, 1]
+    assert contexto["frecuencias_clases_binarias"]["promocion_activa"] == [3, 1]
+    assert decision.columna_objetivo == "abandono"
+    assert decision.tipo_problema == "clasificacion_binaria"
+    assert all(
+        valor not in mensaje_usuario
+        for valor in ("cliente_privado_a", "cliente_privado_b", "cliente_privado_c", "cliente_privado_d")
+    )
+
+
 def test_planifica_con_aliases_y_no_envia_rutas_ni_columnas_reales(tmp_path: Path) -> None:
     proveedor = ProveedorFalso(
         respuesta_herramienta(
@@ -133,6 +171,93 @@ def test_planifica_con_aliases_y_no_envia_rutas_ni_columnas_reales(tmp_path: Pat
     assert "COLUMNA_OBJETIVO" in prompt
     assert "etiquetas_confidenciales.csv" not in prompt
     assert "diagnostico_privado" not in prompt
+
+
+def test_plan_csv_autonomo_filtra_capacidades_y_fija_parametros_fuera_del_llm(tmp_path: Path) -> None:
+    definiciones = [
+        ("interpretar", "cientifico_datos", "interpretar_objetivo_csv", [], {
+            "csv": "/etc/passwd", "objetivo": "inventado", "columna_objetivo": "abandono",
+            "confirmar_problema": None,
+        }),
+        ("entrenar", "ingeniero_ml", "ejecutar_laboratorio_csv", ["interpretar"], {
+            "csv": "/etc/passwd", "columna_objetivo": "inventado", "presupuesto_experimentos": 24,
+            "semilla": 9,
+        }),
+        ("bug", "bug_hunter", "auditar_csv_laboratorio", ["entrenar"], {"csv": "/etc/passwd"}),
+        ("adversarial", "adversarial_agent", "auditar_modelo_csv", ["entrenar"], {"csv": "/etc/passwd"}),
+        ("evaluar", "evaluador_modelos", "auditar_modelo_entrenado_csv", ["entrenar"], {}),
+        ("revisar", "revisor_codigo", "revisar_codigo_reproducible_csv", ["entrenar"], {}),
+    ]
+    proveedor = ProveedorFalso(
+        respuesta_herramienta(
+            "proponer_plan",
+            {
+                "tareas": [
+                    {
+                        "id": identificador,
+                        "agente": agente,
+                        "herramienta": herramienta,
+                        "objetivo": f"Ejecuta {herramienta}.",
+                        "parametros": parametros,
+                        "dependencias": dependencias,
+                    }
+                    for identificador, agente, herramienta, dependencias, parametros in definiciones
+                ]
+            },
+        )
+    )
+    supervisor = crear_supervisor(tmp_path, proveedor)
+    solicitud = Solicitud(
+        objetivo="Predecir el abandono de clientes",
+        modo_autonomo=True,
+        csv="clientes.csv",
+        presupuesto_experimentos=5,
+        semilla=42,
+    )
+
+    tareas, _ = supervisor.planificar(solicitud)
+
+    por_herramienta = {tarea.herramienta: tarea for tarea in tareas}
+    assert por_herramienta["interpretar_objetivo_csv"].parametros == {
+        "csv": "clientes.csv",
+        "objetivo": solicitud.objetivo,
+        "columna_objetivo": None,
+        "confirmar_problema": None,
+    }
+    assert por_herramienta["ejecutar_laboratorio_csv"].parametros["presupuesto_experimentos"] == 5
+    assert por_herramienta["ejecutar_laboratorio_csv"].parametros["semilla"] == 42
+    assert all(tarea.parametros.get("csv") in (None, "clientes.csv") for tarea in tareas)
+    prompt = str(proveedor.llamadas[0]["mensajes"][0].content)
+    assert "exactamente una tarea" in prompt
+    assert "No propongas parámetros" in prompt
+    assert "perfilar_datos" not in prompt
+    assert "auditar_codigo" not in prompt
+
+
+def test_plan_csv_autonomo_sigue_rechazando_capacidades_fuera_del_flujo(tmp_path: Path) -> None:
+    proveedor = ProveedorFalso(
+        respuesta_herramienta(
+            "proponer_plan",
+            {
+                "tareas": [
+                    {
+                        "id": "perfil-extra",
+                        "agente": "cientifico_datos",
+                        "herramienta": "perfilar_datos",
+                        "objetivo": "Añade una tarea fuera del plan CSV cerrado.",
+                        "parametros": {"csv": "CSV_USUARIO"},
+                        "dependencias": [],
+                    }
+                ]
+            },
+        )
+    )
+    supervisor = crear_supervisor(tmp_path, proveedor)
+
+    with pytest.raises(PermissionError, match="fuera del flujo aprobado"):
+        supervisor.planificar(
+            Solicitud(objetivo="Predecir abandono", modo_autonomo=True, csv="clientes.csv")
+        )
 
 
 @pytest.mark.parametrize(

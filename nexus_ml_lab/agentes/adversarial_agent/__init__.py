@@ -216,6 +216,7 @@ def evaluar_sensibilidad_extremos(
         for direccion, signo in (("inferior", -1.0), ("superior", 1.0)):
             valor_extremo = float(mediana + signo * multiplicador_iqr * escala)
             alterado = x_prueba.copy(deep=True)
+            alterado[columna] = pd.to_numeric(alterado[columna], errors="coerce").astype(float)
             alterado.loc[alterado.index[:filas_alteradas], columna] = valor_extremo
             score_extremo, _ = _score_adversarial(modelo, alterado, y_prueba)
             puntuaciones.append(

@@ -1,121 +1,173 @@
-# NEXUS ML LAB — CSV Engine v1.0
+# NEXUS ML LAB — Beta 1.0
 
-Motor multiagente local para proyectos de Machine Learning tabular. LangGraph conserva el control del flujo, las herramientas tienen permisos y contratos Pydantic, y el Verifier comprueba las salidas. El modo offline es determinista. Nemotron es opcional y solo se contacta al usar `--supervisor-nvidia`.
+NEXUS ML LAB es un laboratorio de Machine Learning tabular con un flujo Planner–Executor–Verifier en LangGraph. Recibe una instrucción y un CSV, perfila los datos, propone o confirma el objetivo, compara modelos con herramientas locales, somete resultados a auditorías y publica una entrega reproducible cuando supera las verificaciones configuradas.
 
-## Requisitos
+La versión del paquete es `1.0.0b1` (Beta 1.0, formato PEP 440). La ruta CSV funciona sin llamar a un proveedor LLM. NVIDIA Nemotron es una supervisión externa opcional que se activa explícitamente.
 
-- Python 3.14 y el entorno `.venv` del proyecto.
-- Dependencias existentes descritas en `pyproject.toml`.
-- Para la modalidad Nemotron: configuración local de `NVIDIA_API_KEY`; nunca se incluye en el repositorio.
+## Visión y alcance
 
-No se descargan modelos ni se instalan paquetes adicionales para el motor CSV.
+El proyecto busca facilitar experimentos tabulares reproducibles con decisiones verificables, permisos mínimos y resultados basados en cálculos ejecutados. Esta beta se concentra en el motor local y su CLI; no incluye interfaz web, servicio HTTP, autenticación de usuarios ni despliegue AWS.
 
-## Iniciar un proyecto CSV
+## Arquitectura
 
-Proporciona un CSV y una instrucción:
+```mermaid
+flowchart LR
+    U[Instrucción + CSV] --> P[Perfil local de datos]
+    P --> S{Supervisor}
+    S -->|predeterminado| O[Planificador local determinista]
+    S -->|opt-in| N[NVIDIA Nemotron: propuesta tipada]
+    O --> G[LangGraph]
+    N --> V[Validación Pydantic + allowlist]
+    V --> G
+    G --> E[Ejecutor local con permisos]
+    E --> M[Pipeline y experimentos Scikit-learn]
+    M --> A[Bug Hunter + Adversarial + Evaluador + Revisor]
+    A --> Q[Verifier]
+    Q -->|verificado| D[Entrega atómica + reproducción + inferencia]
+```
+
+LangGraph controla estados, dependencias, reintentos limitados y verificación. Las herramientas tienen contratos tipados y una allowlist; el modelo no ejecuta comandos ni código y no amplía permisos. El entrenamiento, las métricas y las auditorías son operaciones deterministas locales. Un LLM puede proponer una interpretación o un plan, pero no inventa métricas.
+
+## Agentes y capacidades
+
+La ruta autónoma `proyecto-csv` utiliza seis roles de trabajo: **Científico de datos**, **Ingeniero ML**, **Bug Hunter**, **Adversarial Agent**, **Evaluador de modelos** y **Revisor de código**. Orquestador, Planificador, Ejecutor y Verificador son componentes de control del flujo.
+
+El catálogo contiene 18 perfiles y el CLI los lista como `funcional` cuando tienen una herramienta ejecutable registrada. Ese estado significa que existe una capacidad acotada y comprobable; no significa cobertura completa de la especialidad, un agente LLM autónomo ni que participe en el flujo CSV. NLP, Computer Vision, Reinforcement Learning, series temporales y otras herramientas se mantienen como utilidades de alcance limitado, no como sistemas expertos completos.
+
+## Motor CSV
+
+El modo autónomo acepta una instrucción y un CSV sin que el usuario tenga que escoger algoritmo o hiperparámetros. Si el objetivo o el tipo de problema no se pueden determinar con suficiente evidencia, se detiene y solicita una columna o confirmación explícita.
+
+Capacidades implementadas:
+
+- Clasificación binaria y multiclase; regresión lineal y no lineal.
+- Perfilado de tipos, faltantes, duplicados, cardinalidad, constantes, posibles IDs y anomalías simples.
+- Imputación, escalado y codificación dentro de `Pipeline`; selección y ajuste solo con train y validación cruzada.
+- Candidatos acotados según tamaño/dimensiones y presupuesto: regresión logística, regresión lineal, Ridge/Lasso (regresión), árbol, Random Forest, Extra Trees, Gradient Boosting, KNN y MLP para conjuntos acotados.
+- Selección por validación cruzada en train; holdout separado para evaluación. Clasificación informa métricas por clase, matriz de confusión y AUC cuando corresponde. Regresión informa MAE, MSE, RMSE y R².
+- Evaluador independiente que recalcula resultados y verifica particiones, pipeline, artefactos y correspondencia entre código/configuración/métricas. Bug Hunter y Adversarial Agent presentan hallazgos y evidencias.
+- Entrega única con manifiesto SHA-256, configuración, decisiones, tiempos, informe, código de reproducción, modelo y predictor CSV.
+
+No se implementan Optuna, SVM ni HistGradientBoosting en este catálogo. Las estrategias generales de partición son aleatorias; cuando se detecta una estructura temporal o agrupada que la vuelve insegura, el ajuste se bloquea. Esta versión no incorpora partición temporal o por grupo.
+
+## Tecnologías
+
+Python 3.14 o superior, LangGraph, LangChain Core, Pydantic, `httpx`, NumPy, Pandas, Scikit-learn, Matplotlib y `threadpoolctl`. Pytest, Ruff y Mypy están en el grupo de desarrollo. Las dependencias y el punto de entrada del paquete están declarados en `pyproject.toml`.
+
+## Instalación
+
+En Arch Linux, crea el entorno virtual con el Python disponible y no instales paquetes en el Python global:
+
+```bash
+python3.14 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e '.[dev]'
+```
+
+En otros sistemas, utiliza Python 3.14 o posterior y el equivalente de activación de un entorno virtual. Windows no forma parte de la plataforma validada en esta beta. El comando anterior instala las dependencias declaradas por el proyecto dentro de `.venv`.
+
+Comprueba la CLI:
+
+```bash
+.venv/bin/python -m nexus_ml_lab --help
+.venv/bin/python -m nexus_ml_lab proyecto-csv --help
+.venv/bin/python -m nexus_ml_lab predecir-csv --help
+```
+
+## Ejecutar el ejemplo offline
+
+`ejemplos/clientes_demo.csv`, `ejemplos/objetivo_demo.txt` y `ejemplos/nuevos_clientes_demo.csv` son fixtures sintéticos públicos para documentación; no contienen datos reales ni resultados de los casos locales.
 
 ```bash
 .venv/bin/python -m nexus_ml_lab proyecto-csv --raiz . \
-  --csv caso_prueba_01/estudiantes.csv \
-  --instruccion caso_prueba_01/objetivo.txt
+  --csv ejemplos/clientes_demo.csv \
+  --instruccion ejemplos/objetivo_demo.txt \
+  --presupuesto-experimentos 5 --presupuesto-segundos 180 \
+  --max-agentes-concurrentes 2 --semilla 42
 ```
 
-NEXUS perfila el dataset, interpreta el objetivo, planifica las tareas, compara candidatos con validación cruzada, reserva un holdout, ejecuta auditorías independientes y genera una entrega solo si el evaluador y el revisor de código la aprueban. Las tareas independientes de auditoría pueden correr concurrentemente; el entrenamiento mantiene un hilo numérico interno.
+El modo predeterminado es offline y no contacta NVIDIA aunque haya una clave configurada. La entrega se escribe en `ejemplos/resultados/<id-proyecto>/entrega_final/`; los experimentos intermedios se conservan bajo `.nexus_ml_lab/experimentos/`. Estos datos y artefactos locales están excluidos de Git.
 
-Si el problema es ambiguo, la ejecución se detiene y registra los motivos. Se puede dar una columna o tipo explícitos:
+## Configurar NVIDIA Nemotron (opcional)
+
+Nemotron se conecta al servicio alojado de NVIDIA; esta modalidad **no es completamente local**. La configuración se mantiene deshabilitada por defecto. Al habilitarla, NEXUS envía la instrucción y metadatos estructurales autorizados —como nombres y tipos de columnas— a NVIDIA. No envía filas ni valores de celdas. El proveedor externo procesa la solicitud según sus propias condiciones.
+
+Prepara una configuración privada desde la plantilla sin credenciales:
+
+```bash
+cp .env.example .env
+chmod 600 .env
+$EDITOR .env
+```
+
+En `.env`, habilita `NEXUS_LLM_PROVIDER=nvidia` y configura `NVIDIA_API_KEY` localmente. La plantilla deja la clave vacía y el proveedor desactivado. Modelo configurado: `nvidia/nemotron-3-ultra-550b-a55b`; endpoint fijado en el adaptador: `https://integrate.api.nvidia.com/v1`. No pegues claves en el README, informes, Git ni la conversación.
+
+Para autorizar el uso de Nemotron en una ejecución CSV concreta, añade `--supervisor-nvidia`:
 
 ```bash
 .venv/bin/python -m nexus_ml_lab proyecto-csv --raiz . \
-  --csv datos/ejemplo.csv --instruccion instrucciones/objetivo.txt \
-  --columna-objetivo etiqueta --confirmar-problema clasificacion_binaria \
-  --presupuesto-experimentos 8 --presupuesto-segundos 60 --semilla 42 \
-  --max-agentes-concurrentes 2
+  --csv ejemplos/clientes_demo.csv \
+  --instruccion ejemplos/objetivo_demo.txt \
+  --presupuesto-experimentos 5 --presupuesto-segundos 180 \
+  --max-agentes-concurrentes 2 --semilla 42 --supervisor-nvidia
 ```
 
-La instrucción y los metadatos de columnas se quedan locales por defecto. Si el usuario activa `--supervisor-nvidia`, Nemotron recibe la instrucción y metadatos estructurales para planificar; también puede recibir resúmenes de resultados al cerrar. No se envían filas CSV, valores de celdas ni credenciales. NVIDIA procesa externamente lo que recibe y esa modalidad no es completamente local.
+La CLI muestra un aviso antes del envío. Si la solicitud NVIDIA falla, el modo supervisado no cambia silenciosamente al planificador offline. Las pruebas automatizadas usan transporte HTTP simulado; la prueba viva es optativa, requiere autorización y puede consumir cuota.
 
-## Entrega e inferencia
+## Predicción sobre nuevos CSV
 
-Una combinación de huella del dataset, instrucción, objetivo, semilla y presupuesto de experimentos determina el identificador de proyecto. NEXUS publica una sola entrega en:
-
-```text
-<directorio-del-csv>/resultados/<id-proyecto>/entrega_final/
-```
-
-La publicación se prepara en una carpeta temporal y aparece mediante renombrado atómico después de verificarse. Una repetición idéntica no reemplaza la entrega existente. Las ejecuciones internas quedan en `.nexus_ml_lab/experimentos/<id-ejecucion>/` y las entregas históricas se conservan.
-
-La entrega contiene `modelo_final.joblib`, `reproducir.py`, `predecir.py`, `informe_final.md`, `auditoria_final.json`, `metricas.json`, `configuracion.json`, `decisiones_agentes.json`, `tiempos_ejecucion.json`, `comparacion_modelos.png`, `requirements.txt`, `manifiesto_sha256.json` y `README.md`.
-
-Ejecuta predicciones con el lanzador de la entrega:
+Después de completar un proyecto, sustituye `<id-proyecto>` por el identificador mostrado en el informe y proporciona un CSV que contenga las columnas predictoras requeridas:
 
 ```bash
 .venv/bin/python -m nexus_ml_lab predecir-csv --raiz . \
-  --artefactos caso_prueba_01/resultados/<id-proyecto>/entrega_final \
-  --csv datos/nuevos.csv --salida resultados/predicciones.csv
+  --artefactos ejemplos/resultados/<id-proyecto>/entrega_final \
+  --csv ejemplos/nuevos_clientes_demo.csv \
+  --salida ejemplos/resultados/predicciones_demo.csv
 ```
 
-O desde la carpeta de entrega:
+El predictor verifica el manifiesto y las auditorías antes de cargar el artefacto; acepta faltantes y categorías no observadas, ignora columnas adicionales e incluye probabilidades cuando están disponibles. No sobrescribe una salida existente. Joblib puede ejecutar código al deserializar: no uses modelos Joblib/Pickle de fuentes desconocidas. El manifiesto comprueba integridad, no autenticidad criptográfica frente a quien pueda sustituir también el manifiesto.
 
-```bash
-.venv/bin/python caso_prueba_01/resultados/<id-proyecto>/entrega_final/predecir.py \
-  --csv datos/nuevos.csv --salida resultados/predicciones.csv
+## Estructura del repositorio
+
+```text
+nexus_ml_lab/       Paquete, CLI, contratos, seguridad, adaptador y herramientas
+tests/              Pruebas offline, sintéticas y una prueba NVIDIA optativa
+ejemplos/           CSV sintéticos mínimos para documentación y predicción
+documentacion/      Arquitectura, configuración, límites y notas históricas
+requirements/       Listas auxiliares de dependencias
+pyproject.toml       Metadatos, dependencias, CLI y configuración de calidad
+.env.example        Plantilla sin secretos
 ```
 
-El predictor comprueba la integridad del manifiesto, auditorías, identidad del proyecto y hashes antes de cargar el pipeline. Valida columnas requeridas y valores numéricos, permite valores ausentes y categorías desconocidas, ignora columnas extra e informa las probabilidades cuando el clasificador las expone. El CSV de predicciones solo contiene el número de fila, la predicción y probabilidades; no copia datos originales. No sobrescribe salidas existentes.
-
-Joblib puede ejecutar código durante la deserialización. No reemplaces artefactos de una entrega ni cargues modelos Joblib/Pickle de terceros en este flujo. El manifiesto protege integridad frente a daños o modificaciones accidentales; no es una firma digital contra un atacante que pueda modificar todos los archivos.
-
-Reproduce el pipeline y las métricas registradas:
-
-```bash
-.venv/bin/python caso_prueba_01/resultados/<id-proyecto>/entrega_final/reproducir.py \
-  --csv caso_prueba_01/estudiantes.csv
-```
-
-El script comprueba SHA-256 del dataset y usa las versiones fijadas en `requirements.txt`. La reproducibilidad numérica se compara con tolerancia; los hashes de artefactos son una verificación separada.
-
-## Alcance del motor CSV
-
-Soporta clasificación binaria y multiclase, y regresión lineal/no lineal. El catálogo acotado incluye regresión lineal, logística, Ridge, Lasso, árboles, Random Forest, Extra Trees, Gradient Boosting, KNN y MLP en datasets pequeños. `--presupuesto-experimentos` limita cuántas configuraciones deterministas se comparan; no se instala Optuna. SVM e HistGradientBoosting no están incluidos todavía.
-
-Imputación, escalado y codificación se ajustan dentro de pipelines en cada fold. La selección usa solo CV dentro de train; el holdout queda reservado para evaluación. El informe también presenta un baseline Scikit-learn medido sobre los mismos datos y métricas; esa comparación no elige el ganador ni demuestra superioridad general de NEXUS.
-
-Si NEXUS detecta columnas temporales o identificadores de entidad repetidos, el entrenamiento se bloquea y explica que la partición aleatoria no es segura. Este corte v1.0 todavía no implementa validación temporal ni partición agrupada; no se publica un modelo para esos casos.
-
-## NVIDIA Nemotron opcional
-
-La configuración alojada se mantiene desactivada por defecto. Consulta [documentacion/arquitectura_llm.md](documentacion/arquitectura_llm.md) para endpoint, variables de entorno, privacidad y pruebas. La clave se configura en `.env` con permisos privados y no se imprime en la terminal. Una prueba real contra NVIDIA requiere autorización explícita y clave configurada; las pruebas offline usan un proveedor simulado.
-
-## CLI adicional
-
-```bash
-.venv/bin/python -m nexus_ml_lab agentes --solo-funcionales
-.venv/bin/python -m nexus_ml_lab laboratorio-csv --raiz . --csv datos/ejemplo.csv \
-  --columna-objetivo etiqueta --presupuesto-experimentos 5 --semilla 42
-.venv/bin/python -m nexus_ml_lab auditar-codigo --raiz .
-.venv/bin/python -m nexus_ml_lab investigar "validación de modelos" --raiz . \
-  --fuente documentacion/arquitectura_llm.md
-```
-
-Los 18 perfiles de agente están en `nexus_ml_lab/agentes/*/AGENTE.md`. Su estado funcional se limita a las herramientas concretas registradas y probadas en `nexus_ml_lab/agentes/ejecutor` y a las pruebas automatizadas; no representa cobertura total de cada disciplina.
-
-## Seguridad y límites medidos
-
-- El LLM no ejecuta texto, comandos ni código. Puede proponer exclusivamente herramientas registradas; las solicitudes pasan por validación tipada, referencias autorizadas y permisos del agente.
-- Las rutas de entrada y salida deben permanecer bajo `--raiz`; CSV tiene límites configurados de bytes, columnas y filas. El entrenamiento tiene un límite de 20 000 filas.
-- El grafo puede ejecutar hasta dos agentes concurrentes. Los estimadores usan un hilo interno. El tiempo máximo de cada manejador se comprueba al finalizar y el entrenamiento comprueba su presupuesto entre candidatos; Python no termina una rutina nativa larga a mitad ni impone una cuota dura de memoria por experimento.
-- Los tiempos y RSS registrados son observaciones del proceso; RSS pico no es consumo aislado de una tarea. Las pruebas no afirman una mejora de rendimiento frente a Scikit-learn convencional.
-- Los informes incluyen advertencias de convergencia de los modelos cuando ocurren. Una advertencia no se convierte en una aprobación implícita.
+Los directorios `caso_prueba_01/`, `caso_prueba_02/`, resultados y datos privados tienen reglas de exclusión. Los archivos que ya estaban rastreados por Git requieren retirarse explícitamente del índice antes de publicar; `gitignore` no los desrastrea. No se ignoran globalmente extensiones como CSV, JSON o Markdown; los ejemplos sintéticos y las pruebas permanecen versionables.
 
 ## Pruebas y calidad
+
+Las pruebas predeterminadas son offline; la prueba real NVIDIA está marcada `nvidia` y se omite salvo autorización/configuración explícitas.
 
 ```bash
 PYTHONPATH=. .venv/bin/pytest -q
 .venv/bin/ruff check nexus_ml_lab tests
 PYTHONPATH=. .venv/bin/mypy nexus_ml_lab
+git diff --check
 ```
 
-Las pruebas normales son offline. La prueba viva de NVIDIA queda omitida a menos que se configure clave y autorización específica. No se modifica Python global.
+## Limitaciones conocidas
 
-Para el diseño del resto del sistema multiagente, consulta [documentacion/arquitectura_llm.md](documentacion/arquitectura_llm.md). La investigación previa de motores locales está en [documentacion/investigacion_motores_llm_locales.md](documentacion/investigacion_motores_llm_locales.md). La medición reproducible de concurrencia del CSV Engine está en [documentacion/benchmark_csv_engine_v1.md](documentacion/benchmark_csv_engine_v1.md).
-Para el contrato de datos, la entrega única, reproducción e inferencia CSV, consulta [documentacion/arquitectura_csv_engine_v1.md](documentacion/arquitectura_csv_engine_v1.md).
+- El presupuesto temporal del entrenamiento se comprueba entre candidatos y al terminar herramientas; no cancela una llamada nativa a mitad. No hay cuota dura de memoria por experimento ni aislamiento general de procesos.
+- La partición temporal/grupal y la validación causal no están implementadas; el sistema bloquea casos detectados que no deben evaluarse con una partición aleatoria.
+- Las pruebas adversariales son perturbaciones controladas con umbrales heurísticos; no constituyen una evaluación exhaustiva de ataques adaptativos o sesgo.
+- No se ejecuta código Python generado por LLM. Las tareas usan herramientas deterministas y contratos autorizados.
+- La integración alojada de NVIDIA requiere red y credencial; la suite de mocks no acredita disponibilidad futura del proveedor.
+- Los 18 perfiles no equivalen a 18 especialistas autónomos completos; el flujo CSV utiliza seis roles de trabajo y otras herramientas tienen alcance acotado.
+- Las pruebas y ejemplos no demuestran superioridad general frente a Scikit-learn ni rendimiento para datasets grandes.
+
+## Beta 1.0 — cambios consolidados
+
+- Motor CSV autónomo offline con planificación, ejecución y verificación LangGraph.
+- Supervisión NVIDIA Nemotron opcional, desacoplada por adaptador y validada por contratos/allowlist.
+- Pipelines reproducibles, selección acotada, holdout independiente, auditorías y entrega/inferencia verificadas.
+- Protección de rutas, permisos por herramienta, registro saneado y exclusión de datos/resultados locales.
+- Suite de pruebas offline y comandos de calidad documentados.
+
+No forma parte de esta Beta la publicación automática, un commit/push, una interfaz web, APIs HTTP, AWS ni un runtime de modelos locales. Consulta [arquitectura del CSV Engine](documentacion/arquitectura_csv_engine_v1.md), [arquitectura LLM](documentacion/arquitectura_llm.md), [guía CSV](documentacion/laboratorio_csv.md) y [registro histórico de auditoría](documentacion/auditoria_fortalecimiento_v031.md) para el detalle técnico.

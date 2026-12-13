@@ -146,6 +146,7 @@ def test_entrenamiento_binario_categorico_fuga_y_exportacion_privada(
     assert reporte["modelo_seleccionado"]["nombre"]
     assert 0 <= reporte["metricas_holdout"]["accuracy"] <= 1
     assert 0 <= reporte["metricas_holdout"]["roc_auc"] <= 1
+    assert 0 <= reporte["metricas_holdout"]["pr_auc_macro"] <= 1
     assert len(reporte["metricas_holdout"]["matriz_confusion"]) == 2
     assert "copia_objetivo" in reporte["preprocesamiento"]["columnas_fuga_excluidas_en_train"]
     assert "identificador" in reporte["preprocesamiento"]["columnas_identificadoras_excluidas"]

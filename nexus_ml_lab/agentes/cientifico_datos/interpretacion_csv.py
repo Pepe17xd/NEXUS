@@ -262,6 +262,14 @@ def interpretar_objetivo_nemotron(
             }
             for perfil in perfiles
         ],
+        "frecuencias_clases_binarias": {
+            perfil.nombre: sorted(
+                (int(conteo) for conteo in datos[perfil.nombre].value_counts(dropna=True).tolist()),
+                reverse=True,
+            )
+            for perfil in perfiles
+            if perfil.valores_distintos == 2
+        },
     }
     respuesta = proveedor.completar(
         [

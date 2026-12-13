@@ -1,10 +1,15 @@
+import errno
 import json
+import time
 from pathlib import Path
 
+from nexus_ml_lab.agentes.ejecutor import Ejecutor
 from nexus_ml_lab.agentes.orquestador import NexusMLLab
 from nexus_ml_lab.agentes.verificador import verificar_tarea
+from nexus_ml_lab.agentes.verificador.grafo import construir_grafo
 from nexus_ml_lab.configuracion import Configuracion
 from nexus_ml_lab.modelos import EstadoResultado, ResultadoAgente, Solicitud, Tarea
+from nexus_ml_lab.seguridad import RegistroOperaciones
 
 
 def test_langgraph_ejecuta_tareas_independientes_y_guarda_informe(tmp_path: Path) -> None:
@@ -73,3 +78,46 @@ def test_verificador_pide_reintento_y_planificador_lo_limita(tmp_path: Path) -> 
     assert all(resultado.estado.value == "error" for resultado in informe.resultados)
     assert informe.tareas[0].intento == 2
     assert any("replanificación" in mensaje.lower() for mensaje in informe.mensajes)
+
+
+def test_planificador_registra_traceback_saneado_de_permission_error(tmp_path: Path) -> None:
+    configuracion = Configuracion(raiz=tmp_path)
+    registro = RegistroOperaciones(configuracion)
+    solicitud = Solicitud(objetivo="Planifica una revisión del proyecto")
+
+    class SupervisorConPermisoDenegado:
+        def planificar(self, _: Solicitud) -> tuple[list[Tarea], list[str]]:
+            raise PermissionError(errno.EACCES, "NVIDIA_API_KEY=secreto-de-prueba", "/privado/credencial.txt")
+
+    grafo = construir_grafo(
+        configuracion,
+        registro,
+        ejecutor_existente=Ejecutor(configuracion, registro),
+        supervisor_existente=SupervisorConPermisoDenegado(),  # type: ignore[arg-type]
+    )
+    estado = grafo.invoke(
+        {
+            "id_ejecucion": "ejecucion-permiso-denegado",
+            "solicitud": solicitud.model_dump(mode="json"),
+            "resultados": [],
+            "verificaciones": [],
+            "mensajes": [],
+            "indice": 0,
+            "reintentar": False,
+            "limite_monotonic": time.monotonic() + 30,
+        }
+    )
+
+    bitacora = tmp_path / ".nexus_ml_lab" / "logs" / "operaciones.jsonl"
+    eventos = [json.loads(linea) for linea in bitacora.read_text(encoding="utf-8").splitlines()]
+    evento = next(item for item in eventos if item["evento"] == "error_planificacion")
+    assert estado["resultados"][0]["estado"] == "error"
+    assert evento["id_ejecucion"] == "ejecucion-permiso-denegado"
+    assert evento["fase"] == "planificacion_supervisada"
+    assert evento["tipo_error"] == "PermissionError"
+    assert evento["errno"] == errno.EACCES
+    assert evento["recurso"] == "credencial.txt"
+    assert "secreto-de-prueba" not in json.dumps(evento)
+    marcos = evento["cadena_excepciones"][0]["marcos"]
+    assert any(marco["archivo"].endswith("test_flujo.py") for marco in marcos)
+    assert any(marco["funcion"] == "planificar" for marco in marcos)

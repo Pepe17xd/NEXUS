@@ -91,14 +91,17 @@ from sklearn.ensemble import (
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import Lasso, LinearRegression, LogisticRegression, Ridge
 from sklearn.metrics import (
+    auc,
     accuracy_score,
     confusion_matrix,
     f1_score,
     mean_absolute_error,
     mean_squared_error,
     precision_score,
+    precision_recall_curve,
     r2_score,
     recall_score,
+    roc_auc_score,
 )
 from sklearn.model_selection import KFold, StratifiedKFold, cross_val_score, train_test_split
 from sklearn.neighbors import KNeighborsClassifier, KNeighborsRegressor
@@ -235,6 +238,25 @@ def main() -> None:
             "f1_macro": float(f1_score(y_test, predicciones, average="macro", zero_division=0)),
             "matriz_confusion": confusion_matrix(y_test, predicciones).tolist(),
         }
+        estimador = modelo.named_steps["estimador"]
+        if hasattr(estimador, "predict_proba"):
+            probabilidades = np.asarray(modelo.predict_proba(x_test), dtype=float)
+            clases = np.asarray(estimador.classes_)
+            areas_precision_recall: list[float] = []
+            for indice, clase in enumerate(clases):
+                binario = y_test.to_numpy() == clase
+                if not np.any(binario) or np.all(binario):
+                    continue
+                precision, recall, _ = precision_recall_curve(binario, probabilidades[:, indice])
+                areas_precision_recall.append(float(auc(recall[::-1], precision[::-1])))
+            if len(areas_precision_recall) == len(clases):
+                metricas["pr_auc_macro"] = float(np.mean(areas_precision_recall))
+            if len(clases) == 2:
+                metricas["roc_auc"] = float(roc_auc_score(y_test, probabilidades[:, 1]))
+            elif len(np.unique(y_test)) == len(clases):
+                metricas["roc_auc_ovr_macro"] = float(
+                    roc_auc_score(y_test, probabilidades, multi_class="ovr", average="macro", labels=clases)
+                )
     else:
         mse = float(mean_squared_error(y_test, predicciones))
         metricas = {
